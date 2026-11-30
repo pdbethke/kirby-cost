@@ -73,6 +73,11 @@ class Purchase:
     option: str | None
     adders: tuple[Pick, ...]
     modifiers: tuple[Pick, ...]
+    #: What the template asks the purchase to SAY (its INPUTLABEL): an
+    #: attack's "Vs." (PD or ED), a Hunted's name, a Psychological
+    #: Complication's limitation. Required where the template asks, refused
+    #: where it does not. None when it does not.
+    input: str | None
 
 
 #: The powers whose LEVELS are a defence split across PD, ED, Mental and
@@ -92,6 +97,35 @@ class DefensePurchase(Purchase):
     ed: int
     md: int
     powd: int
+
+
+#: The input labels that name an attack's defence: the PD/ED choice combat
+#: resolves the attack against (6E2: an attack is stopped by PD or ED).
+_VERSUS = frozenset({"VS.", "VERSUS"})
+
+
+def _input(purchase: Purchase, entry: Any) -> dict[str, str]:
+    """The purchase's input, as the template asks for it (INPUTLABEL)."""
+    label = ((getattr(entry, "attributes", None) or {}).get("INPUTLABEL") or "").strip()
+    said = (purchase.input or "").strip()
+    if not label:
+        if said:
+            raise ValueError(f"{purchase.xmlid}: takes no input (the template asks for none)")
+        return {}
+    if not said:
+        raise ValueError(f"{purchase.xmlid}: the template asks for {label!r}; "
+                         f"the purchase must say it")
+    if label.upper() in _VERSUS and said.upper() not in ("PD", "ED"):
+        raise ValueError(f"{purchase.xmlid}: {label} must be PD or ED, not {said!r}")
+    return {"input": said.upper() if label.upper() in _VERSUS else said}
+
+
+def _alias(entry: Any) -> dict[str, str]:
+    """The template's name for the thing, as HD saves it (ALIAS). Only a
+    literal one: a display with a token in it ("Deadly Blow: +[LVL]d6") is
+    HD's to fill in, not the builder's."""
+    display = ((getattr(entry, "attributes", None) or {}).get("DISPLAY") or "").strip()
+    return {"alias": display} if display and "[" not in display else {}
 
 
 def _split(purchase: Purchase) -> dict[str, int]:
@@ -186,7 +220,9 @@ def element(purchase: Purchase, *, template, mint) -> Obj:
                 "levels": purchase.levels, "name": purchase.name,
                 **_option(purchase.xmlid, purchase.xmlid, purchase.option,
                           entry.options),
-                **_split(purchase)}
+                **_split(purchase),
+                **_input(purchase, entry),
+                **_alias(entry)}
     if kind is Kind.SKILL:
         # The doc's own marker (`Skill.to_build_dict`): the rebuild writes a
         # SKILL element, so the loader dispatches through the skill registry.

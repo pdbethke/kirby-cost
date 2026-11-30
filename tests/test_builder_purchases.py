@@ -35,7 +35,7 @@ def ravel():
 
 def _blast(**over):
     fields = dict(kind=Kind.POWER, xmlid="ENERGYBLAST", levels=8,
-                  name="Test Blast", option=None, adders=(), modifiers=())
+                  name="Test Blast", option=None, adders=(), modifiers=(), input="ED")
     fields.update(over)
     return Purchase(**fields)
 
@@ -70,7 +70,8 @@ def test_an_adder(ravel, template):
 
 def test_a_skill(ravel, template):
     out, _ = _bought(ravel, Purchase(kind=Kind.SKILL, xmlid="CONCEALMENT", levels=0,
-                                     name="", option=None, adders=(), modifiers=()),
+                                     name="", option=None, adders=(), modifiers=(),
+                                     input=None),
                      template)
     assert build_from_json(out).total_points > build_from_json(ravel).total_points
 
@@ -120,7 +121,7 @@ def _armor(pd, ed, **over):
     from kirby_cost.builder import DefensePurchase
 
     fields = dict(kind=Kind.POWER, xmlid="FORCEFIELD", levels=pd + ed,
-                  name="Test Armor", option=None, adders=(), modifiers=(),
+                  name="Test Armor", option=None, adders=(), modifiers=(), input=None,
                   pd=pd, ed=ed, md=0, powd=0)
     fields.update(over)
     return DefensePurchase(**fields)
@@ -135,7 +136,8 @@ def test_resistant_protection_states_its_split_and_costs_by_the_book(ravel, temp
 
 def test_a_defence_bought_without_a_split_is_refused(ravel, template):
     with pytest.raises(ValueError, match="split"):
-        buy(ravel, _blast(xmlid="FORCEFIELD", levels=14, name="No Split"), template=template)
+        buy(ravel, _blast(xmlid="FORCEFIELD", levels=14, name="No Split", input=None),
+            template=template)
 
 
 def test_the_split_must_add_up_to_the_levels(ravel, template):
@@ -145,7 +147,7 @@ def test_the_split_must_add_up_to_the_levels(ravel, template):
 
 def test_a_split_on_something_that_is_not_a_defence_is_refused(ravel, template):
     with pytest.raises(ValueError, match="split"):
-        buy(ravel, _armor(4, 4, xmlid="ENERGYBLAST", levels=8), template=template)
+        buy(ravel, _armor(4, 4, xmlid="ENERGYBLAST", levels=8, input="ED"), template=template)
 
 
 # ---- An adder's chosen option is priced (6E1 p.428) --------------------------
@@ -158,7 +160,8 @@ def test_a_split_on_something_that_is_not_a_defence_is_refused(ravel, template):
 
 def _psych(*adders):
     return Purchase(kind=Kind.COMPLICATION, xmlid="PSYCHOLOGICALLIMITATION", levels=0,
-                    name="Test Psych", option=None, adders=adders, modifiers=())
+                    name="Test Psych", option=None, adders=adders, modifiers=(),
+                    input="Never Leaves a Job Unfinished")
 
 
 def _value(ravel, template, purchase):
@@ -177,3 +180,47 @@ def test_a_psychological_complication_is_worth_what_the_book_says(ravel, templat
 def test_a_required_adder_left_out_is_refused(ravel, template):
     with pytest.raises(ValueError, match="INTENSITY"):
         buy(ravel, _psych(Pick(xmlid="SITUATION", levels=0, option="COMMON")), template=template)
+
+
+# ---- What the template asks the purchase to say (INPUTLABEL) ----------------
+#
+# HD asks for an input wherever the template names one: an attack's "Vs.",
+# a Hunted's name, a Psychological Complication's limitation. For an attack
+# it is the PD/ED choice combat resolves against; the builder wrote none, and
+# combat guessed ED for every Ranged Killing Attack (2026-11-30). The builder
+# also wrote no ALIAS, so the sheet's text lost its words ("Killing Attack -
+# Ranged", "Resistant Protection").
+
+def _rka(input_):
+    return Purchase(kind=Kind.POWER, xmlid="RKA", levels=2, name="Test Pistol", option=None,
+                    adders=(), modifiers=(), input=input_)
+
+
+def test_an_attack_must_say_what_stops_it(ravel, template):
+    with pytest.raises(ValueError, match="Vs."):
+        buy(ravel, _rka(None), template=template)
+    with pytest.raises(ValueError, match="PD or ED"):
+        buy(ravel, _rka("bullets"), template=template)
+
+
+def test_an_attack_keeps_what_it_said_and_the_template_s_name(ravel, template):
+    out, _ = _bought(ravel, _rka("PD"), template)
+    (row,) = [o for o in out["powers"] if o.get("name") == "Test Pistol"]
+    assert row["input"] == "PD"
+    assert row["alias"] == "Killing Attack - Ranged"
+
+
+def test_a_complication_names_its_limitation(ravel, template):
+    common, total = (Pick(xmlid="SITUATION", levels=0, option="COMMON"),
+                     Pick(xmlid="INTENSITY", levels=0, option="TOTAL"))
+    with pytest.raises(ValueError, match="Limitation"):
+        buy(ravel, Purchase(kind=Kind.COMPLICATION, xmlid="PSYCHOLOGICALLIMITATION", levels=0,
+                            name="", option=None, adders=(common, total), modifiers=(),
+                            input=None), template=template)
+
+
+def test_nothing_is_said_where_the_template_asks_for_nothing(ravel, template):
+    with pytest.raises(ValueError, match="takes no input"):
+        buy(ravel, _blast(xmlid="REGENERATION", levels=1, option="1TURN", input="fast",
+                          name="Test Regen"),
+            template=template)

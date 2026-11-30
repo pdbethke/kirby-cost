@@ -18,6 +18,12 @@ from kirby_cost.io.formats import load_build
 from kirby_cost.template.hdt_provider import HDTTemplateProvider
 from tests.corpus import require_authored_hdc
 
+#: What each purchase says where the template asks (its INPUTLABEL): an
+#: attack's defence, a Transform's change, a Drain's target.
+_SAYS = {"RKA": "PD", "HKA": "PD", "ENERGYBLAST": "ED", "TRANSFORM": "a man into a statue",
+         "DRAIN": "STR", "FAST_DRAW": "Small Arms", "EGOATTACK": "Human"}
+
+
 
 @pytest.fixture(scope="module")
 def provider():
@@ -40,7 +46,7 @@ def _with(doc, provider, *purchases):
 
 
 def _power(xmlid, levels, *mods):
-    return Purchase(Kind.POWER, xmlid, levels, "", None, (), tuple(mods))
+    return Purchase(Kind.POWER, xmlid, levels, "", None, (), tuple(mods), _SAYS.get(xmlid))
 
 
 def AP(n):
@@ -166,7 +172,7 @@ def _armoured(provider, pd_levels, ed_levels):
     onto the row by hand."""
     from kirby_cost.builder import DefensePurchase
     return _with(_empty(provider), provider, DefensePurchase(
-        Kind.POWER, "FORCEFIELD", pd_levels + ed_levels, "", None, (), (),
+        Kind.POWER, "FORCEFIELD", pd_levels + ed_levels, "", None, (), (), None,
         pd=pd_levels, ed=ed_levels, md=0, powd=0))
 
 
@@ -226,7 +232,7 @@ def DC(n, counts=BOOK_DAMAGE_ADVANTAGES, doubling=False, adders=()):
 
 
 def _equipment(xmlid, levels):
-    return Purchase(Kind.EQUIPMENT, xmlid, levels, "", None, (), ())
+    return Purchase(Kind.EQUIPMENT, xmlid, levels, "", None, (), (), _SAYS.get(xmlid))
 
 
 def test_a_blast_is_a_damage_class_a_die(provider):

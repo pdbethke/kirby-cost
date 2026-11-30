@@ -19,6 +19,12 @@ from kirby_cost.io.formats import load_build
 from kirby_cost.template.hdt_provider import HDTTemplateProvider
 from tests.corpus import require_authored_hdc
 
+#: What each purchase says where the template asks (its INPUTLABEL): an
+#: attack's defence, a Transform's change, a Drain's target.
+_SAYS = {"RKA": "PD", "HKA": "PD", "ENERGYBLAST": "ED", "TRANSFORM": "a man into a statue",
+         "DRAIN": "STR", "FAST_DRAW": "Small Arms", "EGOATTACK": "Human"}
+
+
 EVERY = (A.STR, A.MARTIAL, A.CSL, A.HAYMAKER, A.VELOCITY, A.DEADLY_BLOW)
 
 
@@ -48,7 +54,7 @@ def _str(doc, total):
 
 
 def _power(xmlid, levels, *mods, name=""):
-    return Purchase(Kind.POWER, xmlid, levels, name, None, (), tuple(mods))
+    return Purchase(Kind.POWER, xmlid, levels, name, None, (), tuple(mods), _SAYS.get(xmlid))
 
 
 def _maneuver(hd_id, display, dc, effect, add_str=True, use_weapon=False):
@@ -191,7 +197,7 @@ def test_maneuvers_reach_a_weapon_only_through_a_weapon_element(provider):
     """6E2 94. A Battle Axe bought as equipment takes no Martial Strike
     without an Element for axes."""
     doc = _martial(_with(_empty(provider), provider,
-                         Purchase(Kind.EQUIPMENT, "HKA", 1, "Battle Axe", None, (), ())),
+                         Purchase(Kind.EQUIPMENT, "HKA", 1, "Battle Axe", None, (), (), "PD")),
                    MARTIAL_STRIKE)
     axe = doc["equipment"][0]["id"]
     assert axe not in _problems(doc, provider, DC(3, (A.MARTIAL,)))
@@ -219,7 +225,7 @@ def test_a_move_through_may_run_at_noncombat_speed(provider):
 # -- Combat Skill Levels (6E2 101; 6E1 72) -------------------------------------
 
 def _csl(option, levels, name=""):
-    return Purchase(Kind.SKILL, "COMBAT_LEVELS", levels, name, option, (), ())
+    return Purchase(Kind.SKILL, "COMBAT_LEVELS", levels, name, option, (), (), None)
 
 
 def test_two_csls_are_a_damage_class(provider):
@@ -255,7 +261,7 @@ def test_a_haymaker_adds_to_damage_not_to_a_transform(provider):
     doc = _with(_empty(provider), provider, Purchase(
         Kind.POWER, "TRANSFORM", 4, "", None,
         (Pick("HEALEDBY", 0, "METHOD"),),   # required by the template
-        (Pick("NORANGE", 0, None),)))
+        (Pick("NORANGE", 0, None),), "a man into a statue"))
     drain = doc["powers"][0]["id"]
     hero = build_from_json(doc)
     assert hero.powers[0].range_value == 0 and hero.powers[0].does_damage
@@ -406,7 +412,7 @@ def _knife(provider, talent_name):
     level of Deadly Blow."""
     doc = _with(_empty(provider), provider,
                 _power("HKA", 2, Pick("FOCUS", 0, "OAF"), name="Knife"),
-                Purchase(Kind.TALENT, "DEADLYBLOW", 1, talent_name, None, (), ()))
+                Purchase(Kind.TALENT, "DEADLYBLOW", 1, talent_name, None, (), (), None))
     return doc
 
 
@@ -444,7 +450,7 @@ def test_deadly_blow_bought_for_hkas_adds_nothing_to_an_rka(provider):
     """6E1 115: bought for HKAs or RKAs; both means buying it twice."""
     doc = _with(_empty(provider), provider,
                 _power("RKA", 2, Pick("FOCUS", 0, "OAF"), name="Pistol"),
-                Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: HKA", None, (), ()))
+                Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: HKA", None, (), (), None))
     pistol = doc["powers"][0]["id"]
     assert pistol not in _problems(doc, provider, DC(6, (A.DEADLY_BLOW,)))
 
@@ -453,7 +459,7 @@ def test_deadly_blow_needs_a_weapon_not_a_bare_killing_attack(provider):
     """6E1 115: "Killing Attacks involving weapons". Claws bought as an HKA
     with no Focus are not one (6E2 94, R12)."""
     doc = _with(_empty(provider), provider, _power("HKA", 2, name="Claws"),
-                Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: HKA", None, (), ()))
+                Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: HKA", None, (), (), None))
     claws = doc["powers"][0]["id"]
     assert claws not in _problems(doc, provider, DC(6, (A.DEADLY_BLOW,)))
 

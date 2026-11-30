@@ -16,6 +16,12 @@ from kirby_cost.builder import (
 )
 from kirby_cost.template.hdt_provider import HDTTemplateProvider
 
+#: What each purchase says where the template asks (its INPUTLABEL): an
+#: attack's defence, a Transform's change, a Drain's target.
+_SAYS = {"RKA": "PD", "HKA": "PD", "ENERGYBLAST": "ED", "TRANSFORM": "a man into a statue",
+         "DRAIN": "STR", "FAST_DRAW": "Small Arms", "EGOATTACK": "Human"}
+
+
 
 @pytest.fixture(scope="module")
 def provider():
@@ -35,7 +41,7 @@ def _with(doc, provider, *purchases):
 
 
 def _power(xmlid, levels, *mods):
-    return Purchase(Kind.POWER, xmlid, levels, "", None, (), tuple(mods))
+    return Purchase(Kind.POWER, xmlid, levels, "", None, (), tuple(mods), _SAYS.get(xmlid))
 
 
 def test_a_sound_build_has_no_problems(provider):
