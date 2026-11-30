@@ -252,8 +252,10 @@ def test_every_authored_character_is_measured_with_every_method(name, provider):
 def test_a_haymaker_adds_to_damage_not_to_a_transform(provider):
     """6E2 71: a Haymaker adds to the damage of a Normal or Killing Damage
     attack. A HTH Transform is neither."""
-    doc = _with(_empty(provider), provider,
-                _power("TRANSFORM", 4, Pick("NORANGE", 0, None)))
+    doc = _with(_empty(provider), provider, Purchase(
+        Kind.POWER, "TRANSFORM", 4, "", None,
+        (Pick("HEALEDBY", 0, "METHOD"),),   # required by the template
+        (Pick("NORANGE", 0, None),)))
     drain = doc["powers"][0]["id"]
     hero = build_from_json(doc)
     assert hero.powers[0].range_value == 0 and hero.powers[0].does_damage

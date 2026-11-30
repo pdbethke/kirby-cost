@@ -107,3 +107,73 @@ def test_equipment_goes_in_the_equipment_section(ravel, template):
     assert edit.section is Section.EQUIPMENT
     out = apply(ravel, [edit])
     assert edit.obj["id"] in {str(o.id) for o in build_from_json(out).equipment}
+
+
+# ---- A defence names its split (6E1 p.277) ----------------------------------
+#
+# "A character must specify which types of defense his Resistant Protection
+# provides ... when he buys the Resistant Protection" (6E1 p.277). HD costs the
+# power by LEVELS, so a purchase with no split cost right and told combat
+# nothing about which half was physical. A `DefensePurchase` states it.
+
+def _armor(pd, ed, **over):
+    from kirby_cost.builder import DefensePurchase
+
+    fields = dict(kind=Kind.POWER, xmlid="FORCEFIELD", levels=pd + ed,
+                  name="Test Armor", option=None, adders=(), modifiers=(),
+                  pd=pd, ed=ed, md=0, powd=0)
+    fields.update(over)
+    return DefensePurchase(**fields)
+
+
+def test_resistant_protection_states_its_split_and_costs_by_the_book(ravel, template):
+    out, armor = _bought(ravel, _armor(8, 6), template)
+    assert armor.active_cost == 21          # 3 CP per 2 points (6E1 p.277)
+    (doc_obj,) = [o for o in out["powers"] if o.get("name") == "Test Armor"]
+    assert (doc_obj["pd_levels"], doc_obj["ed_levels"]) == (8, 6)
+
+
+def test_a_defence_bought_without_a_split_is_refused(ravel, template):
+    with pytest.raises(ValueError, match="split"):
+        buy(ravel, _blast(xmlid="FORCEFIELD", levels=14, name="No Split"), template=template)
+
+
+def test_the_split_must_add_up_to_the_levels(ravel, template):
+    with pytest.raises(ValueError, match="add up"):
+        buy(ravel, _armor(8, 6, levels=20), template=template)
+
+
+def test_a_split_on_something_that_is_not_a_defence_is_refused(ravel, template):
+    with pytest.raises(ValueError, match="split"):
+        buy(ravel, _armor(4, 4, xmlid="ENERGYBLAST", levels=8), template=template)
+
+
+# ---- An adder's chosen option is priced (6E1 p.428) --------------------------
+#
+# HD saves each adder with its chosen option's cost from the template. The
+# builder wrote the option and not its cost, and the loader takes an adder's
+# cost from what the file states, so every option-priced adder the workshop
+# bought came out at the adder's bare default: a Common, Total Psychological
+# Complication was worth 5 points (found building The Specialist, 2026-11-30).
+
+def _psych(*adders):
+    return Purchase(kind=Kind.COMPLICATION, xmlid="PSYCHOLOGICALLIMITATION", levels=0,
+                    name="Test Psych", option=None, adders=adders, modifiers=())
+
+
+def _value(ravel, template, purchase):
+    _, obj = _bought(ravel, purchase, template)
+    return obj.real_cost
+
+
+def test_a_psychological_complication_is_worth_what_the_book_says(ravel, template):
+    common, total, strong = (Pick(xmlid="SITUATION", levels=0, option="COMMON"),
+                             Pick(xmlid="INTENSITY", levels=0, option="TOTAL"),
+                             Pick(xmlid="INTENSITY", levels=0, option="STRONG"))
+    assert _value(ravel, template, _psych(common, total)) == 20    # coward (6E1 p.428)
+    assert _value(ravel, template, _psych(common, strong)) == 15   # in love with X
+
+
+def test_a_required_adder_left_out_is_refused(ravel, template):
+    with pytest.raises(ValueError, match="INTENSITY"):
+        buy(ravel, _psych(Pick(xmlid="SITUATION", levels=0, option="COMMON")), template=template)

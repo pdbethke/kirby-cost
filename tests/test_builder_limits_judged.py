@@ -160,15 +160,14 @@ def D(kind, n):
 
 
 def _armoured(provider, pd_levels, ed_levels):
-    """An invented build with Resistant Protection split pd/ed. `Purchase`
-    states one `levels`, so the split is written on the row the way the
-    build doc carries it (``pd_levels``/``ed_levels``)."""
-    from kirby_cost.builder import Replace
-    doc = _with(_empty(provider), provider,
-                _power("FORCEFIELD", pd_levels + ed_levels))
-    row = doc["powers"][0]
-    return apply(doc, [Replace(row["id"], {**row, "pd_levels": pd_levels,
-                                          "ed_levels": ed_levels})])
+    """An invented build with Resistant Protection split pd/ed, bought as a
+    `DefensePurchase` (6E1 p.277: the split is stated when it is bought).
+    Until 2026-11-30 `Purchase` could not state it and this wrote the split
+    onto the row by hand."""
+    from kirby_cost.builder import DefensePurchase
+    return _with(_empty(provider), provider, DefensePurchase(
+        Kind.POWER, "FORCEFIELD", pd_levels + ed_levels, "", None, (), (),
+        pd=pd_levels, ed=ed_levels, md=0, powd=0))
 
 
 def _by_id(problems):

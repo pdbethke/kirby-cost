@@ -75,6 +75,47 @@ class Purchase:
     modifiers: tuple[Pick, ...]
 
 
+#: The powers whose LEVELS are a defence split across PD, ED, Mental and
+#: Power Defense (6E1 p.277: "A character must specify which types of defense
+#: his Resistant Protection provides ... when he buys" it). The build doc's
+#: own fields for the split (`io.build_json._TYPED_ATTR`).
+SPLIT_DEFENCES = frozenset({"FORCEFIELD", "DAMAGERESISTANCE"})
+
+
+@dataclass(frozen=True)
+class DefensePurchase(Purchase):
+    """A defence bought with its split stated: the PD, ED, Mental and Power
+    Defense it provides, which must add up to its ``levels``. Required for
+    `SPLIT_DEFENCES` and refused on anything else."""
+
+    pd: int
+    ed: int
+    md: int
+    powd: int
+
+
+def _split(purchase: Purchase) -> dict[str, int]:
+    """The split's build-doc fields, or nothing; refuses a defence with no
+    split, a split on anything else, and a split that does not add up."""
+    split = isinstance(purchase, DefensePurchase)
+    if purchase.xmlid in SPLIT_DEFENCES and not split:
+        raise ValueError(
+            f"{purchase.xmlid}: a defence names its split (PD, ED, Mental, Power "
+            f"Defense) when it is bought (6E1 p.277); buy it as a DefensePurchase")
+    if not split:
+        return {}
+    if purchase.xmlid not in SPLIT_DEFENCES:
+        raise ValueError(f"{purchase.xmlid}: not a defence, so it takes no split")
+    total = purchase.pd + purchase.ed + purchase.md + purchase.powd
+    if total != purchase.levels:
+        raise ValueError(
+            f"{purchase.xmlid}: the split ({purchase.pd} PD, {purchase.ed} ED, "
+            f"{purchase.md} MD, {purchase.powd} POWD) does not add up to its "
+            f"{purchase.levels} levels")
+    return {"pd_levels": purchase.pd, "ed_levels": purchase.ed,
+            "md_levels": purchase.md, "powd_levels": purchase.powd}
+
+
 class _IdMint:
     """New HD IDs for one build: above every numeric ID it holds, so they
     cannot collide and are the same on every run (HD's own are millisecond
@@ -106,6 +147,33 @@ def _pick(owner: str, pick: Pick, entry: Any) -> Obj:
                       getattr(entry, "options", None))}
 
 
+def _adder(owner: str, pick: Pick, entry: Any) -> Obj:
+    """An adder as HD saves one: its chosen option's cost FROM THE TEMPLATE,
+    and HD's REQUIRED flag. The loader takes an adder's cost from what the
+    file states (HD always states it), so an option written without its cost
+    was priced at the adder's bare default: a Common, Total Psychological
+    Complication came out at 5 points, not 20 (6E1 p.428)."""
+    adder = _pick(owner, pick, entry)
+    if pick.option is not None:
+        adder["base_cost"] = entry.options[pick.option].base_cost
+    if getattr(entry, "required", False):
+        adder["required"] = True
+    return adder
+
+
+def _required_adders(purchase: Purchase, offered: dict) -> None:
+    """Refuse a purchase that leaves out an adder the template REQUIRES: the
+    choice is the purchase's to make, never a default (6E1 p.428: a
+    Psychological Complication is priced by its frequency AND intensity)."""
+    chosen = {pick.xmlid for pick in purchase.adders}
+    missing = sorted(x for x, entry in offered.items()
+                     if getattr(entry, "required", False) and x not in chosen)
+    if missing:
+        raise ValueError(
+            f"{purchase.xmlid}: the template requires the adders {missing}; "
+            f"the purchase must choose them")
+
+
 def element(purchase: Purchase, *, template, mint) -> Obj:
     """The build element for ``purchase``, every name checked against
     ``template`` (a `TemplateProvider`)."""
@@ -117,18 +185,20 @@ def element(purchase: Purchase, *, template, mint) -> Obj:
     obj: Obj = {"id": mint(), "xmlid": purchase.xmlid,
                 "levels": purchase.levels, "name": purchase.name,
                 **_option(purchase.xmlid, purchase.xmlid, purchase.option,
-                          entry.options)}
+                          entry.options),
+                **_split(purchase)}
     if kind is Kind.SKILL:
         # The doc's own marker (`Skill.to_build_dict`): the rebuild writes a
         # SKILL element, so the loader dispatches through the skill registry.
         obj["skill"] = True
+    _required_adders(purchase, entry.adders or {})
     adders: list[Obj] = []
     for pick in purchase.adders:
         offered = entry.adders or {}
         if pick.xmlid not in offered:
             raise NotInTemplate(
                 f"{purchase.xmlid}: the template gives it no adder {pick.xmlid!r}")
-        adder = _pick(purchase.xmlid, pick, offered[pick.xmlid])
+        adder = _adder(purchase.xmlid, pick, offered[pick.xmlid])
         # A template adder is a CHOICE in HD, counted only when selected
         # (every HD-saved adder states SELECTED="YES"). Stating it is the
         # purchase's choice, not a cost.
