@@ -224,3 +224,50 @@ def test_nothing_is_said_where_the_template_asks_for_nothing(ravel, template):
         buy(ravel, _blast(xmlid="REGENERATION", levels=1, option="1TURN", input="fast",
                           name="Test Regen"),
             template=template)
+
+
+# A new character is built from the 6E template only. The provider also
+# loads the earlier-edition template beside it, so it can READ characters
+# that still carry its objects (ARMOR, DAMAGERESISTANCE...), and the builder
+# bought from it too: The Specialist's "Two-Weapon Fighting (Ranged)" and
+# "Rapid Attack (Ranged)" are earlier-edition skills, priced at 0 Active
+# Points under 6E (2026-11-30). 6E has Two-Weapon Fighting and Rapid Attack,
+# each covering HTH or Ranged.
+
+def _skill(xmlid, name):
+    return Purchase(kind=Kind.SKILL, xmlid=xmlid, levels=0, name=name, option=None,
+                    adders=(), modifiers=(), input=None)
+
+
+def test_a_skill_only_an_earlier_edition_defines_is_refused(ravel, template):
+    for xmlid in ("TWO_WEAPON_FIGHTING_RANGED", "RAPID_ATTACK_RANGED"):
+        with pytest.raises(NotInTemplate, match="earlier edition"):
+            buy(ravel, _skill(xmlid, "Test"), template=template)
+
+
+def test_the_6e_skill_is_bought_at_its_6e_price(ravel, template):
+    _, twf = _bought(ravel, _skill("TWO_WEAPON_FIGHTING_HTH", "Test TWF"), template)
+    assert twf.active_cost == 10
+
+
+# HD writes every element's BASECOST, and the loader takes a purchase's
+# base price from the element. The builder wrote none, so anything priced by
+# its base came out short: an Agility Skill at its base roll cost 1 point
+# (Acrobatics 14- on The Specialist), and Danger Sense lost its 15 base and
+# kept only its adders (HD's own save of a Danger Sense states BASECOST 15
+# with its adders' costs beside it).
+
+def test_a_characteristic_skill_pays_its_base(ravel, template):
+    _, acro = _bought(ravel, Purchase(kind=Kind.SKILL, xmlid="ACROBATICS", levels=0,
+                                      name="Test Acrobatics", option=None, adders=(),
+                                      modifiers=(), input=None), template)
+    assert acro.active_cost == template.get_template_data("ACROBATICS", "skills").base_cost == 3
+
+
+def test_a_talent_pays_its_base_and_its_adders(ravel, template):
+    danger = Purchase(kind=Kind.TALENT, xmlid="DANGER_SENSE", levels=0, name="Test Danger Sense",
+                      option=None, modifiers=(), input=None,
+                      adders=(Pick("SENSITIVITY", 0, "ANY_DANGER"),
+                              Pick("AREA", 0, "IMMEDIATE_VICINITY")))
+    _, sense = _bought(ravel, danger, template)
+    assert sense.active_cost == 15 + 10 + 5

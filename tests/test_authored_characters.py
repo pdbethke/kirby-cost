@@ -161,7 +161,7 @@ def test_the_character_totals_match(name, hdc, fixture):
     total wrong — that is how the framework bugs above stayed hidden."""
     oracle, hero = _load(name, hdc, fixture)
     assert hero.total_points == oracle["total_points"]
-    assert hero.available_points == oracle["available_points"]
+    assert hero.hero_designer_points_left == oracle["available_points"]
 
 
 @pytest.mark.parametrize("name,hdc,fixture", list(_cases()))

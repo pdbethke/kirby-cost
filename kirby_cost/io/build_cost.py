@@ -21,7 +21,11 @@ class CostResult:
     base_points: int
     disad_points: int
     experience: int
-    available_points: float
+    #: The 6E pool (6E1 p.30, p.269): Total Points, which include the
+    #: Matching Complications, less any the build falls short of.
+    spendable_points: float
+    #: What is left of it; negative when the build is over.
+    points_unspent: float
     points_spent: float
     per_object: dict[str, dict[str, float]] = field(default_factory=dict)
 
@@ -31,11 +35,10 @@ from kirby_cost.io.build_json import _doc_id  # noqa: E402
 def extract_costs(hero: LoadedHero) -> CostResult:
     """Read the loaded build's live cost properties into a CostResult.
 
-    available_points: LoadedHero has no such property — it lives on
-    kirby_cost.model.hero.Hero (the DB-backed model). The fallback
-    computes it inline as base_points + disad_points + experience - spent,
-    using disad_points (the campaign allowance) rather than Hero.available_points'
-    disads_used, because LoadedHero does not resolve disadvantage real costs.
+    The points left are the build's own 6E figures
+    (`LoadedHero.spendable_points` / `points_unspent`), never a sum made
+    here: this used to add the whole Complications allowance on top of
+    Total Points, which 6E1 p.269 says already includes it.
     """
     per_object: dict[str, dict[str, float]] = {}
     exact = 0.0
@@ -58,16 +61,11 @@ def extract_costs(hero: LoadedHero) -> CostResult:
     base = int(getattr(hero, "base_points", 0) or 0)
     disad = int(getattr(hero, "disad_points", 0) or 0)
     xp = int(getattr(hero, "experience", 0) or 0)
-    # LoadedHero has no available_points property; Hero (model) does but is
-    # DB-backed. Compute inline using disad_points (the campaign allowance) rather
-    # than Hero.available_points' disads_used, because LoadedHero does not resolve
-    # disadvantage real costs; for the build-doc path the allowance is the budget
-    # contributor.
-    available = float(base + disad + xp - exact)
     return CostResult(
         total_cost=int(round(exact)), total_cost_exact=exact,
         base_points=base, disad_points=disad, experience=xp,
-        available_points=available, points_spent=exact, per_object=per_object,
+        spendable_points=float(hero.spendable_points),
+        points_unspent=float(hero.points_unspent), points_spent=exact, per_object=per_object,
     )
 
 def cost_build(doc: dict[str, Any]) -> CostResult:

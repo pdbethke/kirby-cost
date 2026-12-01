@@ -8,8 +8,9 @@ the build, then reports every problem in the engine's own words:
 * ``ILLEGAL_MODIFIER`` — a modifier HD would refuse on its purchase: HD's
   ``verifyModifiers()`` (`kirby_cost.validation.verify`), which for a
   framework also checks each common modifier against each slot;
-* ``OVER_POINTS`` — points spent beyond what the build has, by HD's own
-  oracle-verified `LoadedHero.available_points`;
+* ``OVER_POINTS`` — points spent beyond what the build has
+  (`LoadedHero.points_unspent`): its Total Points, which include its
+  Matching Complications, less any it falls short of (6E1 p.30, p.269);
 * ``OVER_LIMIT`` — a measure beyond a ceiling of the campaign's power level
   (`kirby_cost.builder.limits`): the purchase measured, or None for a
   whole-character measure, and what was measured against what.
@@ -53,7 +54,8 @@ class Problem:
 @dataclass(frozen=True)
 class BuildVerdict:
     total_points: float
-    available_points: float
+    #: The 6E pool left (6E1 p.30); negative when the build is over it.
+    points_unspent: float
     problems: tuple[Problem, ...]
 
     @property
@@ -85,15 +87,15 @@ def judge(doc: dict, *, limits: tuple, template_provider) -> BuildVerdict:
                 Problem.Kind.ILLEGAL_MODIFIER,
                 str(finding.slot_id or obj.id), finding.modifier_xmlid,
                 finding.verdict.reason))
-    total, available = hero.total_points, hero.available_points
-    if available < 0:
-        budget = total + available
+    total, unspent = hero.total_points, hero.points_unspent
+    if unspent < 0:
         problems.append(Problem(
             Problem.Kind.OVER_POINTS, None, None,
-            f"spends {total:g} points of {budget:g}: {-available:g} over"))
+            f"spends {total:g} points of {hero.spendable_points:g}: "
+            f"{-unspent:g} over (6E1 p.30)"))
     problems.extend(measure_all(hero, doc, limits,
                                 template_provider=template_provider))
-    return BuildVerdict(total_points=total, available_points=available,
+    return BuildVerdict(total_points=total, points_unspent=unspent,
                         problems=tuple(problems))
 
 

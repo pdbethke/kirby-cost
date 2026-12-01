@@ -405,6 +405,10 @@ class HDTTemplateProvider:
         #: other power means the section-level definition.
         self._nested_mods: dict[tuple[str, str], TemplateData] = {}
         self._sense_xmlids: set[str] = set()
+        #: XMLIDs only the earlier-edition fallback defines: there to READ
+        #: characters that carry them, never to build a new one
+        #: (`from_an_earlier_edition`).
+        self._earlier_edition_only: set[str] = set()
         self._adder_types: dict[str, list[str]] = {}
         self._maneuvers: dict[str, TemplateData] = {}
         # Providers for sibling templates, shared across the family — see
@@ -594,6 +598,8 @@ class HDTTemplateProvider:
                     if synthetic:
                         data = replace(data, options=synthetic)
                     self._index[xmlid] = data
+                    if fallback:
+                        self._earlier_edition_only.add(xmlid)
                     self._by_section.setdefault((section, xmlid), data)
                     nested_later.append((entry, is_power))
                     self._index_adder_types(_all_adders(entry))
@@ -879,6 +885,13 @@ class HDTTemplateProvider:
         if found is None:
             found = self._index.get(xmlid)
         return _with_campaign_overrides(xmlid, found)
+
+    def from_an_earlier_edition(self, xmlid: str) -> bool:
+        """True when only the earlier-edition template beside this one
+        defines *xmlid*. Such an entry is loaded so a character that carries
+        it can be read and costed as HD reads it; it is not part of 6E, and
+        a new character is never built from it (`builder.purchases`)."""
+        return xmlid in self._earlier_edition_only
 
     def __len__(self) -> int:
         return len(self._index)

@@ -208,6 +208,16 @@ def _required_adders(purchase: Purchase, offered: dict) -> None:
             f"the purchase must choose them")
 
 
+def _this_edition(template, xmlid: str) -> None:
+    """Refuse what only the earlier-edition template beside the 6E one
+    defines: the provider loads it to READ old characters, and a new one is
+    built from 6E alone (Two-Weapon Fighting (Ranged) priced at 0 under 6E,
+    2026-11-30)."""
+    if template.from_an_earlier_edition(xmlid):
+        raise NotInTemplate(
+            f"{xmlid}: defined only by an earlier edition's template, not 6E's")
+
+
 def element(purchase: Purchase, *, template, mint) -> Obj:
     """The build element for ``purchase``, every name checked against
     ``template`` (a `TemplateProvider`)."""
@@ -216,8 +226,13 @@ def element(purchase: Purchase, *, template, mint) -> Obj:
     if entry is None or entry.xmlid != purchase.xmlid:
         raise NotInTemplate(
             f"{purchase.xmlid}: not a {kind.template_section[:-1]} in the template")
+    _this_edition(template, purchase.xmlid)
     obj: Obj = {"id": mint(), "xmlid": purchase.xmlid,
                 "levels": purchase.levels, "name": purchase.name,
+                # Its price as HD saves it (BASECOST, on every element HD
+                # writes): a flat-cost Skill has no other source, and
+                # Two-Weapon Fighting came out at 0 without it.
+                "base_cost": entry.base_cost,
                 **_option(purchase.xmlid, purchase.xmlid, purchase.option,
                           entry.options),
                 **_split(purchase),
@@ -245,6 +260,7 @@ def element(purchase: Purchase, *, template, mint) -> Obj:
         mod = template.get_template_data(pick.xmlid, "modifiers")
         if mod is None or mod.xmlid != pick.xmlid:
             raise NotInTemplate(f"{pick.xmlid}: not a modifier in the template")
+        _this_edition(template, pick.xmlid)
         modifiers.append(_pick(purchase.xmlid, pick, mod))
     if adders:
         obj["adders"] = adders

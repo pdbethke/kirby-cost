@@ -596,17 +596,17 @@ class LoadedHero:
         return total
 
     @property
-    def available_points(self) -> float:
-        """base + disads used + experience - spent.
+    def hero_designer_points_left(self) -> float:
+        """Hero Designer's own "points left": base + Complications taken +
+        experience - spent.
 
-        This is Hero Designer's own figure — 5th-Edition-style arithmetic in
-        which Complications ADD to the point pool. It is kept, unchanged, as
-        the oracle-verified answer: it reproduces HD exactly across all 655
-        oracle fixture characters. It is NOT the printed 6E rule (see
-        ``complications_shortfall`` / ``spendable_points`` / ``points_unspent``
-        below for that). Two different, individually-correct answers to "how
-        many points are left" live side by side here on purpose — this one is
-        "what HD prints," the other three are "what the 6E rulebook says."
+        NOT the rule, and never a budget. 6E's Total Points already include
+        the Matching Complications (6E1 p.30, p.269), so HD's figure counts
+        them twice; the rule is ``points_unspent`` below. This is kept for one
+        job: the oracle checks it against HD across all 655 oracle fixture
+        characters, which proves we read HD's files as HD does. The builder's
+        judge read it as the budget and passed a 320-point build as 250
+        (2026-11-30).
         """
         return self.base_points + self.disads_used + self.experience - self.total_points
 
@@ -637,8 +637,8 @@ class LoadedHero:
         of Matching Complications)" — in 6E, ``base_points`` (HDC
         ``BASE_POINTS``) already IS the campaign's Total Points figure,
         inclusive of the matching complications. Complications do not add to
-        it (contrast ``available_points`` above, which is HD's older 5E-style
-        reading where they do); they can only subtract, via
+        it (contrast ``hero_designer_points_left`` above, which adds them
+        on top); they can only subtract, via
         ``complications_shortfall``, when the character comes up short.
         """
         return self.base_points - self.complications_shortfall + self.experience

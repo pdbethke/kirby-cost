@@ -76,3 +76,15 @@ def test_extract_costs_recosts_a_prebuilt_hero():
     hero.compute_characteristic_values()  # refreshes internal characteristic-value cache that downstream cost properties read after mutating levels
     r2 = extract_costs(hero)
     assert round(r1.total_cost) == 30 and round(r2.total_cost) == 90
+
+
+def test_the_points_left_are_the_6e_pool():
+    """6E1 p.30, p.269: Total Points (``base_points``) already include the
+    Matching Complications; falling short of them costs 1 for 1. MINIMAL took
+    none of its 75, so it has 400 - 75 = 325 to spend and 295 left after its
+    30 of STR. The result used to add the 75 on top instead (475 - 30 = 445),
+    and kirby-api's XP headroom read that."""
+    r = cost_build(MINIMAL)
+    assert r.spendable_points == 325
+    assert r.points_unspent == 295
+    assert not hasattr(r, "available_points")

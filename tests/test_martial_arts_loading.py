@@ -93,7 +93,7 @@ def test_totals_include_martial_arts(stylist):
                     hero.talents, hero.martial_arts, hero.powers)
     )
     assert hero.total_points == expected
-    assert hero.available_points == (
+    assert hero.hero_designer_points_left == (
         hero.base_points + hero.disads_used + hero.experience - hero.total_points
     )
 

@@ -89,9 +89,9 @@ def test_oracle_match(fixture_path):
             mismatches.append(
                 f"total_points: python={hero.total_points} java={fixture['total_points']}"
             )
-        if "available_points" in fixture and abs(hero.available_points - fixture["available_points"]) > 0.01:
+        if "available_points" in fixture and abs(hero.hero_designer_points_left - fixture["available_points"]) > 0.01:
             mismatches.append(
-                f"available_points: python={hero.available_points} java={fixture['available_points']}"
+                f"hero_designer_points_left: python={hero.hero_designer_points_left} java={fixture['available_points']}"
             )
     if "unparsed_sections" in fixture:
         # SUBSET, not equality. The two lists are not the same fact: each names
@@ -158,7 +158,7 @@ def test_totals_residual_ledger_is_not_stale():
         java_avail = fixture.get("available_points")
 
         total_ok = java_total is None or abs(hero.total_points - java_total) <= 0.01
-        avail_ok = java_avail is None or abs(hero.available_points - java_avail) <= 0.01
+        avail_ok = java_avail is None or abs(hero.hero_designer_points_left - java_avail) <= 0.01
 
         if total_ok and avail_ok:
             now_passing.append(stem)

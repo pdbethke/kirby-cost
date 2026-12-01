@@ -1,7 +1,7 @@
 """The HERO System 6th Edition character-points model.
 
-HD's own ``LoadedHero.available_points`` (``hdc_loader.py``) is 5th-Edition
-arithmetic: Complications ADD to the pool. 6E changed this —
+Hero Designer's own figure (``LoadedHero.hero_designer_points_left``,
+``hdc_loader.py``) adds Complications to the pool. 6E does not —
 
 - 6E1 p.30: falling short of the campaign's Matching Complications target
   reduces Total Points 1:1; taking MORE than the target buys nothing extra.
@@ -9,9 +9,9 @@ arithmetic: Complications ADD to the pool. 6E changed this —
   ALREADY INCLUDES the matching complications.
 
 ``complications_shortfall`` / ``spendable_points`` / ``points_unspent``
-implement that printed rule, alongside (never replacing) HD's own
-``available_points``. This file proves both readings, on the same
-characters, disagree exactly the way the two rulebooks disagree.
+implement that printed rule; HD's figure is kept only for oracle parity.
+This file proves, on the same characters, that the two differ by exactly
+the Complications HD adds on top.
 
 Worked examples are the three authored characters (Ravel, Bokor, Power Lad —
 see ``tests/fixtures/authored/``), plus a temporary copy of Power Lad with every
@@ -68,7 +68,7 @@ def test_worked_examples_hand_built(name):
         taken=taken, spent=spent,
     )
     assert hero.total_points == spent
-    assert hero.available_points == hd_left
+    assert hero.hero_designer_points_left == hd_left
     assert hero.points_unspent == sixe_left
 
 
@@ -105,7 +105,7 @@ def test_a_character_with_no_complications_loses_the_whole_target(tmp_path):
     hero = HDCLoader().load_file(str(path))
 
     assert hero.total_points == 399.5
-    assert hero.available_points == 0.5
+    assert hero.hero_designer_points_left == 0.5
     assert hero.disads_used == 0
     assert hero.base_points == 400
     assert hero.disad_points == 120
@@ -146,15 +146,15 @@ def test_points_unspent_is_negative_when_overspent():
     assert hero.points_unspent < 0
 
 
-def test_available_points_parity_guard_untouched():
-    """available_points must still be exactly HD's formula, unaffected by
+def test_hero_designer_figure_parity_guard_untouched():
+    """hero_designer_points_left must still be exactly HD's formula, unaffected by
     the 6E properties added alongside it."""
     hero = _hand_built(base_points=270, disad_points=40, experience=5,
                         taken=40, spent=276.0)
-    assert hero.available_points == (
+    assert hero.hero_designer_points_left == (
         hero.base_points + hero.disads_used + hero.experience - hero.total_points
     )
-    assert hero.available_points == 39.0
+    assert hero.hero_designer_points_left == 39.0
 
 
 def test_powerlad_fraction_survives_uncoerced():
