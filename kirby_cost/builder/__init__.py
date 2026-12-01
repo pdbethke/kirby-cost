@@ -33,11 +33,11 @@ from kirby_cost.builder.limits import (
     AddedDamage, BOOK_DAMAGE_ADVANTAGES, DamageAdvantage, Limit, LimitError, PowerLevel,
 )
 from kirby_cost.builder.purchases import (
-    DefensePurchase, Kind, NotInTemplate, Pick, Purchase, buy, element,
+    AliasedPick, DefensePurchase, Kind, NotInTemplate, Pick, Purchase, buy, element,
 )
 
 __all__ = [
-    "Add", "AddedDamage", "BOOK_DAMAGE_ADVANTAGES", "BuildVerdict", "DamageAdvantage", "Edit", "EditConflict", "Kind", "Limit", "LimitError", "PowerLevel", "Problem", "judge", "NotInTemplate", "Pick",
+    "Add", "AddedDamage", "AliasedPick", "BOOK_DAMAGE_ADVANTAGES", "BuildVerdict", "DamageAdvantage", "Edit", "EditConflict", "Kind", "Limit", "LimitError", "PowerLevel", "Problem", "judge", "NotInTemplate", "Pick",
     "DefensePurchase", "Purchase", "Remove", "Replace", "Section", "Template", "apply", "buy",
     "element", "ids", "new_build", "purchases",
 ]

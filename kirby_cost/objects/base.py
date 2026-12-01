@@ -486,7 +486,12 @@ class GenericObject(CostMixin, ModifierMixin, XMLAttrsMixin,
                     # "Only With Grab Power loses about a third of its
                     # effectiveness". Presence, not truthiness — an empty
                     # OPTION_ALIAS is a statement, an absent one is not.
-                    if "OPTION_ALIAS" in (getattr(self, "_source_attrs", None) or ()):
+                    # A curated build doc states nothing as a source (see
+                    # BuildNode.stated), so its alias counts when it is
+                    # non-empty: that is how the builder writes STR Minimum's
+                    # number (`option_alias`, AliasedPick).
+                    if ("OPTION_ALIAS" in (getattr(self, "_source_attrs", None) or ())
+                            or self.source_option_alias):
                         chosen._alias = self.source_option_alias or ""
                     chosen._base_cost = opt.base_cost
                     chosen._selected = True

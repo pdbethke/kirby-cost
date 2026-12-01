@@ -37,6 +37,11 @@ class Modifier(GenericObject):
             d["alias"] = self._alias
         if getattr(self, "private_mod", False):
             d["private"] = True
+        # The number HD records beside a band option (STR Minimum's "12" on
+        # the band "9-13"); `killing_attack_hth` reads it back from the
+        # selected option's alias.
+        if getattr(self, "source_option_alias", ""):
+            d["option_alias"] = self.source_option_alias
         nested = [a.to_build_dict()
                   for a in getattr(self, "_assigned_adders", [])]
         if nested:
