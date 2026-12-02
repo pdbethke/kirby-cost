@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 — 2026-12-02
 
 ### Added — a GM removes a power from the campaign (`CampaignRules.remove`)
 - Peter, 2026-12-02: "all powers on lists unless a gm removes the power from the campaign", "using our override system". **`CampaignRules.remove(xmlid)`**, `removed()`, `is_removed(xmlid)`: any template xmlid (a power, modifier, adder, skill...) or a framework (`MULTIPOWER`, `VPP`, `campaign.rules.FRAMEWORKS`: no template entry) may be removed; a name neither in the template nor a framework is refused.
