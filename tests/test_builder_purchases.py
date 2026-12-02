@@ -294,3 +294,20 @@ def test_str_minimum_carries_its_number(template):
         assert strmin.selected_option.xmlid == "9-13"
         assert strmin.selected_option.alias == "12"
     assert judge(out, limits=(), template_provider=template).problems == ()
+
+
+def test_an_alias_with_no_option_is_refused(ravel, template):
+    chain = template.for_template(Template.HEROIC.value)
+    doc = new_build(Template.HEROIC, template_provider=template, name="Armed",
+                    base_points=75, disad_points=0, experience=0)
+    sword = Purchase(Kind.EQUIPMENT, "HKA", 1, "Test Sword", None, (),
+                     (AliasedPick("STRMINIMUM", 0, None, alias="12"),), "PD")
+    with pytest.raises(ValueError, match="STRMINIMUM.*alias.*no option"):
+        buy(doc, sword, template=chain)
+
+
+def test_an_aliased_adder_is_refused(ravel, template):
+    """An adder's alias does not survive a round trip, so it is refused."""
+    bad = _blast(adders=(AliasedPick("PLUSONEHALFDIE", 0, None, alias="1"),))
+    with pytest.raises(ValueError, match="ENERGYBLAST.*PLUSONEHALFDIE.*alias"):
+        buy(ravel, bad, template=template)

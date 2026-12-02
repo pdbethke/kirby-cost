@@ -67,7 +67,12 @@ class AliasedPick(Pick):
     """A modifier whose chosen option carries HD's OPTION_ALIAS: the number
     HD records beside a band option (STR Minimum's band "9-13" with the
     alias "12" is the STR Min itself). Same shape as `DefensePurchase`: a
-    subclass with a required field, so plain `Pick` gains no optional one."""
+    subclass with a required field, so plain `Pick` gains no optional one.
+
+    The alias is NOT checked against the option's band: STRMINIMUM's "4-8"
+    with the alias "12" is accepted, so callers keep the two consistent.
+    A modifier only: an adder's alias does not survive a round trip, so an
+    `AliasedPick` as an adder is refused."""
 
     alias: str
 
@@ -203,6 +208,10 @@ def _adder(owner: str, pick: Pick, entry: Any) -> Obj:
     file states (HD always states it), so an option written without its cost
     was priced at the adder's bare default: a Common, Total Psychological
     Complication came out at 5 points, not 20 (6E1 p.428)."""
+    if isinstance(pick, AliasedPick):
+        raise ValueError(
+            f"{owner}: the adder {pick.xmlid} carries an option alias; an adder's "
+            f"alias does not survive a round trip, so it is refused")
     adder = _pick(owner, pick, entry)
     if pick.option is not None:
         adder["base_cost"] = entry.options[pick.option].base_cost

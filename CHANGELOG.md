@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added — `AliasedPick`: a modifier pick that carries HD's option alias
+- **`kirby_cost.builder.AliasedPick(xmlid, levels, option, alias)`**: a `Pick` for a modifier whose chosen option carries HD's `OPTION_ALIAS`, the number HD records beside a band option (STR Minimum's band "9-13" with alias "12" is the STR Min itself). It is refused as an adder (an adder's alias does not survive a round trip) and when it names no option; the alias is not checked against the option's band, so callers keep them consistent.
+- **`Modifier.to_build_dict` now emits `option_alias`** when a modifier states a non-empty one, so the rebuild docs of existing characters that carry such aliases gain that key. HDC loads are unchanged.
+- A build doc's `option_alias` on a modifier is now honoured on load, so a built STR Minimum reloads as the band and its number.
+
 ## 0.9.0 — 2026-11-27
 
 ### Added — `kirby_cost.builder`: make and change builds through the engine
