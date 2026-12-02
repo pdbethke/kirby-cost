@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 — 2026-12-02
 
 ### BREAKING — `judge` states the campaign's gear economy
 - **`judge(doc, *, limits, template_provider, gear)`**: `gear` is required, with no default. `Gear(economy, items)` (`kirby_cost.builder.gear`): `GearEconomy.POINTS` with `()`, or `GearEconomy.MONEY` with the GM's list as Equipment `Purchase`s. kirby-cost never imports a list; the caller passes it.
