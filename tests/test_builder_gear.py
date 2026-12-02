@@ -262,3 +262,56 @@ def test_exemption_leaves_totals_alone(provider, heroic):
     free = judge(doc, limits=(), template_provider=provider, gear=_money(_rifle()))
     assert (limited.total_points, limited.points_unspent) == (free.total_points,
                                                                free.points_unspent)
+
+
+# ── Final-review findings (2026-12-02) ────────────────────────────────────
+
+def test_money_compound_parts_count(provider, heroic):
+    """A Compound Power is its parts: an empty compound on the list is not a
+    compound holding a cannon (review finding 1)."""
+    empty = Purchase(Kind.EQUIPMENT, "COMPOUNDPOWER", 0, "test kit", None, (), (), None)
+    doc = _doc(provider, heroic, empty)
+    (cannon,) = _doc(provider, heroic, _rifle())["equipment"]
+    part = {k: v for k, v in cannon.items() if k not in ("id", "parent")}
+    doc["equipment"][0]["sub_powers"] = [{"id": "9001", **part}]
+    kinds = _kinds(doc, provider, _money(empty))
+    assert (Problem.Kind.NOT_ON_THE_GEAR_LIST, doc["equipment"][0]["id"]) in kinds
+    assert any(k is Problem.Kind.OVER_LIMIT for k, _ in kinds)
+
+
+def test_money_cost_override_does_not_match(provider, heroic):
+    """A listed sword whose doc rewrites a modifier's cost is not that sword
+    (review finding 2)."""
+    doc = _doc(provider, heroic, _sword())
+    for mod in doc["equipment"][0]["modifiers"]:
+        if mod["xmlid"] == "REALWEAPON":
+            mod["base_cost"] = -2.0
+    (problem,) = _gear_problems(doc, provider, _money(_sword()))
+    assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
+
+
+def test_money_duplicate_children_give_a_verdict(provider, heroic):
+    """Two modifiers of one XMLID, only one with an option, are compared, not
+    crashed on (review finding 3)."""
+    doc = _doc(provider, heroic, _sword())
+    doc["equipment"][0]["modifiers"].append({"xmlid": "FOCUS", "levels": 0})
+    (problem,) = _gear_problems(doc, provider, _money(_sword()))
+    assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
+
+
+def test_money_unselected_adder_is_not_counted(provider, heroic):
+    """A template adder is a choice, counted only when selected (review
+    finding 4): an unselected one does not make a different sword."""
+    doc = _doc(provider, heroic, _sword(adders=(Pick("PLUSONEPIP", 0, None),)))
+    (adder,) = doc["equipment"][0]["adders"]
+    adder["selected"] = False
+    assert _gear_problems(doc, provider, _money(_sword())) == ()
+
+
+def test_without_removes_a_grandchild_listed_before_its_parent():
+    """Review finding 5: removal does not depend on document order."""
+    from kirby_cost.builder.gear import without
+
+    doc = {"equipment": [{"id": "3", "parent": "2"}, {"id": "2", "parent": "1"},
+                         {"id": "1"}, {"id": "4"}]}
+    assert without(doc, {"1"})["equipment"] == [{"id": "4"}]
