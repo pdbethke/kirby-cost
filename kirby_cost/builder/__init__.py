@@ -35,12 +35,13 @@ from kirby_cost.builder.limits import (
     AddedDamage, BOOK_DAMAGE_ADVANTAGES, DamageAdvantage, Limit, LimitError, PowerLevel,
 )
 from kirby_cost.builder.purchases import (
-    AliasedPick, DefensePurchase, Kind, MultipowerPurchase, NotInTemplate, Pick, Purchase, Slot,
-    buy, buy_multipower, element,
+    AliasedPick, DefensePurchase, Kind, MultipowerPurchase, NotInTemplate, Pick, Purchase,
+    RemovedFromCampaign, Slot, VariablePowerPoolPurchase,
+    buy, buy_multipower, buy_variable_power_pool, element,
 )
 
 __all__ = [
     "Add", "AddedDamage", "AliasedPick", "BOOK_DAMAGE_ADVANTAGES", "BuildVerdict", "DamageAdvantage", "Edit", "EditConflict", "Gear", "GearEconomy", "Kind", "Limit", "LimitError", "PowerLevel", "Problem", "judge", "NotInTemplate", "Pick",
-    "DefensePurchase", "MultipowerPurchase", "Purchase", "Slot", "buy_multipower", "Remove", "Replace", "Section", "Template", "apply", "buy",
+    "DefensePurchase", "MultipowerPurchase", "RemovedFromCampaign", "VariablePowerPoolPurchase", "buy_variable_power_pool", "Purchase", "Slot", "buy_multipower", "Remove", "Replace", "Section", "Template", "apply", "buy",
     "element", "ids", "new_build", "purchases",
 ]

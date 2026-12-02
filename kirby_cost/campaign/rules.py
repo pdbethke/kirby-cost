@@ -118,6 +118,12 @@ OVERRIDABLE_FIELDS = frozenset(
 ) - _NOT_OVERRIDABLE - frozenset(_UNSUPPORTED_FIELDS)
 
 
+#: The frameworks a GM may remove that are no template entry: HD builds a
+#: Multipower and a Variable Power Pool in code, so `get_template_data` knows
+#: neither. (6E has no Elemental Control.)
+FRAMEWORKS = frozenset({"MULTIPOWER", "VPP"})
+
+
 class CampaignRules:
     """What one campaign changes about the template.
 
@@ -134,6 +140,27 @@ class CampaignRules:
             provider = HDTTemplateProvider()
         self._provider = provider
         self._overrides: dict[tuple[str, str], Any] = {}
+        self._removed: set[str] = set()
+
+    def remove(self, xmlid: str) -> None:
+        """Take ``xmlid`` (a power, framework, modifier, adder, skill, ...)
+        out of this campaign. Peter, 2026-12-02: "all powers on lists unless
+        a gm removes the power from the campaign", "using our override
+        system". A removal changes no cost: a character who carries the
+        power still loads as written. The builder refuses to buy it, and
+        `judge` reports it (`builder.verdict`)."""
+        if xmlid not in FRAMEWORKS and self._provider.get_template_data(xmlid) is None:
+            raise ValueError(
+                f"{xmlid!r} is neither in the loaded template nor a framework "
+                f"({sorted(FRAMEWORKS)}), so removing it would match nothing")
+        self._removed.add(xmlid)
+
+    def removed(self) -> frozenset:
+        """Every xmlid this campaign removed."""
+        return frozenset(self._removed)
+
+    def is_removed(self, xmlid: str) -> bool:
+        return xmlid in self._removed
 
     def set(self, xmlid: str, field: str, value: Any) -> None:
         # Checked before the OVERRIDABLE_FIELDS membership test below, and
@@ -202,7 +229,8 @@ class CampaignRules:
         return frozenset(f for (x, f) in self._overrides if x == xmlid)
 
     def __bool__(self) -> bool:
-        return bool(self._overrides)
+        return bool(self._overrides or self._removed)
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
-        return f"CampaignRules({len(self._overrides)} overrides)"
+        return (f"CampaignRules({len(self._overrides)} overrides, "
+                f"{len(self._removed)} removed)")

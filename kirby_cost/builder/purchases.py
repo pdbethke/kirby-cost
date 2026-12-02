@@ -33,6 +33,21 @@ class NotInTemplate(EditConflict):
     """A purchase names something the template does not define."""
 
 
+class RemovedFromCampaign(EditConflict):
+    """A purchase names something the active campaign removed
+    (`CampaignRules.remove`)."""
+
+
+def _not_removed(owner: str, xmlid: str) -> None:
+    """Refuse ``xmlid`` when the active campaign removed it (Peter,
+    2026-12-02: a GM removes a power "using our override system")."""
+    from kirby_cost.core.context import EngineContext
+    rules = EngineContext.campaign_rules()
+    if rules is not None and rules.is_removed(xmlid):
+        what = xmlid if owner == xmlid else f"{owner}: {xmlid}"
+        raise RemovedFromCampaign(f"{what} is removed from this campaign")
+
+
 class Kind(Enum):
     """What a purchase is: where the template defines it, and the build
     section it goes in."""
@@ -252,6 +267,7 @@ def element(purchase: Purchase, *, template, mint) -> Obj:
         raise NotInTemplate(
             f"{purchase.xmlid}: not a {kind.template_section[:-1]} in the template")
     _this_edition(template, purchase.xmlid)
+    _not_removed(purchase.xmlid, purchase.xmlid)
     obj: Obj = {"id": mint(), "xmlid": purchase.xmlid,
                 "levels": purchase.levels, "name": purchase.name,
                 # Its price as HD saves it (BASECOST, on every element HD
@@ -274,6 +290,7 @@ def element(purchase: Purchase, *, template, mint) -> Obj:
         if pick.xmlid not in offered:
             raise NotInTemplate(
                 f"{purchase.xmlid}: the template gives it no adder {pick.xmlid!r}")
+        _not_removed(purchase.xmlid, pick.xmlid)
         adder = _adder(purchase.xmlid, pick, offered[pick.xmlid])
         # A template adder is a CHOICE in HD, counted only when selected
         # (every HD-saved adder states SELECTED="YES"). Stating it is the
@@ -286,6 +303,7 @@ def element(purchase: Purchase, *, template, mint) -> Obj:
         if mod is None or mod.xmlid != pick.xmlid:
             raise NotInTemplate(f"{pick.xmlid}: not a modifier in the template")
         _this_edition(template, pick.xmlid)
+        _not_removed(purchase.xmlid, pick.xmlid)
         modifiers.append(_pick(purchase.xmlid, pick, mod))
     if adders:
         obj["adders"] = adders
@@ -326,13 +344,9 @@ class MultipowerPurchase:
     slots: tuple[Slot, ...]
 
     def __post_init__(self) -> None:
-        if self.kind not in (Kind.POWER, Kind.EQUIPMENT):
-            raise ValueError(
-                f"a Multipower is bought in POWER or EQUIPMENT, not {self.kind.name}")
+        _framework_checks("Multipower", self.kind, self.modifiers, self.slots, "slots")
         if not isinstance(self.reserve, int) or self.reserve <= 0:
             raise ValueError(f"a Multipower's reserve is a positive number, not {self.reserve!r}")
-        if not isinstance(self.slots, tuple) or not isinstance(self.modifiers, tuple):
-            raise ValueError("a Multipower's slots and modifiers are each a tuple")
         if not self.slots:
             raise ValueError("a Multipower holds at least one slot")
         for slot in self.slots:
@@ -344,21 +358,34 @@ class MultipowerPurchase:
                     f"{slot.purchase.kind.name} purchase in a {self.kind.name} Multipower")
 
 
-def buy_multipower(doc: dict, purchase: MultipowerPurchase, *, template) -> list[Add]:
-    """The `Add` edits that buy ``purchase`` into ``doc``'s build: the
-    framework first, then each slot naming it. Apply them together, in order."""
-    mint = _IdMint(doc)
-    framework: Obj = {"id": mint(), "xmlid": "MULTIPOWER", "name": purchase.name,
-                      "base_cost": float(purchase.reserve)}
+def _framework_modifiers(xmlid: str, picks: tuple[Pick, ...], template) -> Obj:
+    """A framework's common modifiers, each checked as a purchase's are."""
     modifiers: list[Obj] = []
-    for pick in purchase.modifiers:
+    for pick in picks:
         mod = template.get_template_data(pick.xmlid, "modifiers")
         if mod is None or mod.xmlid != pick.xmlid:
             raise NotInTemplate(f"{pick.xmlid}: not a modifier in the template")
         _this_edition(template, pick.xmlid)
-        modifiers.append(_pick("MULTIPOWER", pick, mod))
-    if modifiers:
-        framework["modifiers"] = modifiers
+        _not_removed(xmlid, pick.xmlid)
+        modifiers.append(_pick(xmlid, pick, mod))
+    return {"modifiers": modifiers} if modifiers else {}
+
+
+def _framework_checks(what: str, kind: Kind, modifiers, held, held_name: str) -> None:
+    if kind not in (Kind.POWER, Kind.EQUIPMENT):
+        raise ValueError(f"a {what} is bought in POWER or EQUIPMENT, not {kind.name}")
+    if not isinstance(held, tuple) or not isinstance(modifiers, tuple):
+        raise ValueError(f"a {what}'s {held_name} and modifiers are each a tuple")
+
+
+def buy_multipower(doc: dict, purchase: MultipowerPurchase, *, template) -> list[Add]:
+    """The `Add` edits that buy ``purchase`` into ``doc``'s build: the
+    framework first, then each slot naming it. Apply them together, in order."""
+    _not_removed("MULTIPOWER", "MULTIPOWER")
+    mint = _IdMint(doc)
+    framework: Obj = {"id": mint(), "xmlid": "MULTIPOWER", "name": purchase.name,
+                      "base_cost": float(purchase.reserve),
+                      **_framework_modifiers("MULTIPOWER", purchase.modifiers, template)}
     section = purchase.kind.build_section
     edits = [Add(section, framework)]
     for slot in purchase.slots:
@@ -368,5 +395,58 @@ def buy_multipower(doc: dict, purchase: MultipowerPurchase, *, template) -> list
     return edits
 
 
-__all__ = ["AliasedPick", "Kind", "MultipowerPurchase", "NotInTemplate", "Pick", "Purchase",
-           "Slot", "buy", "buy_multipower", "element"]
+
+
+@dataclass(frozen=True)
+class VariablePowerPoolPurchase:
+    """A Variable Power Pool: its pool, its control (HD's CONTROLCOST
+    levels, priced 1 point per 2), the modifiers on the pool, and what it
+    holds now. Peter, 2026-12-02: "vpp lists yes". No template entry (HD
+    builds it in code), so the builder writes what HD's file holds: the
+    pool as LEVELS, the required CONTROLCOST adder, each content naming
+    the pool as ``parent``. A pool may hold nothing."""
+
+    kind: Kind
+    name: str
+    pool: int
+    control: int
+    modifiers: tuple[Pick, ...]
+    contents: tuple[Purchase, ...]
+
+    def __post_init__(self) -> None:
+        _framework_checks("Variable Power Pool", self.kind, self.modifiers,
+                          self.contents, "contents")
+        if not isinstance(self.pool, int) or self.pool <= 0:
+            raise ValueError(f"a VPP's pool is a positive number, not {self.pool!r}")
+        if not isinstance(self.control, int) or self.control <= 0:
+            raise ValueError(f"a VPP's control is a positive number, not {self.control!r}")
+        for power in self.contents:
+            if not isinstance(power, Purchase):
+                raise ValueError(f"not a Purchase: {power!r}")
+            if power.kind is not self.kind:
+                raise ValueError(
+                    f"{power.xmlid} ({power.name!r}) is a {power.kind.name} purchase "
+                    f"in a {self.kind.name} VPP")
+
+
+def buy_variable_power_pool(doc: dict, purchase: VariablePowerPoolPurchase, *,
+                            template) -> list[Add]:
+    """The `Add` edits that buy ``purchase`` into ``doc``'s build: the pool
+    first, then each power it holds. Apply them together, in order."""
+    _not_removed("VPP", "VPP")
+    mint = _IdMint(doc)
+    pool: Obj = {"id": mint(), "xmlid": "VPP", "name": purchase.name,
+                 "levels": purchase.pool,
+                 "adders": [{"xmlid": "CONTROLCOST", "levels": purchase.control,
+                             "selected": True, "required": True}],
+                 **_framework_modifiers("VPP", purchase.modifiers, template)}
+    section = purchase.kind.build_section
+    edits = [Add(section, pool)]
+    for power in purchase.contents:
+        edits.append(Add(section, {**element(power, template=template, mint=mint),
+                                   "parent": pool["id"]}))
+    return edits
+
+__all__ = ["AliasedPick", "Kind", "MultipowerPurchase", "NotInTemplate", "RemovedFromCampaign", "Pick", "Purchase",
+           "Slot", "VariablePowerPoolPurchase", "buy", "buy_multipower",
+           "buy_variable_power_pool", "element"]

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added — a GM removes a power from the campaign (`CampaignRules.remove`)
+- Peter, 2026-12-02: "all powers on lists unless a gm removes the power from the campaign", "using our override system". **`CampaignRules.remove(xmlid)`**, `removed()`, `is_removed(xmlid)`: any template xmlid (a power, modifier, adder, skill...) or a framework (`MULTIPOWER`, `VPP`, `campaign.rules.FRAMEWORKS`: no template entry) may be removed; a name neither in the template nor a framework is refused.
+- A removal changes **no cost**: a character who carries the power loads and costs as written. The builder refuses to buy it, by name (**`RemovedFromCampaign`**, an `EditConflict`): the purchase, its adders and modifiers, a framework. `judge` reports it as **`Problem.Kind.REMOVED_FROM_CAMPAIGN`**, keyed to the nearest purchase carrying it. A gear list naming a removed power is refused when `judge` buys it.
+
+### Added — the builder buys a Variable Power Pool; a GM's list may hold one
+- **`buy_variable_power_pool(doc, VariablePowerPoolPurchase(kind, name, pool, control, modifiers, contents), template=...)`**: the pool as LEVELS, the required CONTROLCOST adder at `control` levels (HD prices it 1 point per 2), the modifiers on the pool, and each power it holds now naming it as `parent`. A pool may hold nothing.
+- Peter, 2026-12-02: "vpp lists yes". `Gear.items` takes `VariablePowerPoolPurchase`. A carried VPP matches a listed one on the **pool alone** (pool, control, its own adders and modifiers, its costs), never its contents, which change in play.
+
 ## 0.10.0 — 2026-12-02
 
 ### BREAKING — `judge` states the campaign's gear economy
@@ -7,7 +17,7 @@
 - **POINTS:** a weapon or armor in the Equipment section is `Problem.Kind.PAID_GEAR_IN_EQUIPMENT` (6E2 p.200: in a Superheroic campaign weapons are Powers bought with points). A weapon is a purchase with a damaging part, armor a split defence; a framework is either when a slot is. Other equipment is not policed.
 - **MONEY:** every top-level Equipment purchase must equal a list item structurally (xmlid, levels, option and the option alias in effect, input, PD/ED split, adders and modifiers as multisets), or it is `Problem.Kind.NOT_ON_THE_GEAR_LIST`. The match reads the loaded objects, so a builder doc, a rebuilt doc and an `.hdc` all answer alike. Names are ignored: a renamed copy is the same gun. A framework is matched whole; a List folder hides nothing.
 - **MONEY match, hardened after review:** a Compound Power's parts are compared; the engine's Active and Real cost are compared too, so a doc that rewrites a cost is not the listed item; only selected adders count; duplicate same-XMLID children give a verdict instead of a `TypeError`; removing listed gear from what the limits measure no longer depends on document order.
-- **MONEY: the GM's list may hold a Multipower** (Peter, 2026-12-02: "gm's list should not be constrained"). `Gear.items` takes `MultipowerPurchase` beside `Purchase`. A carried Multipower matches a listed one only whole: its own shape and costs plus each slot's, with whether the slot is fixed or variable. Listing a slot's weapon alone does not list a Multipower holding it. A VPP in Equipment still never matches: the builder makes no VPP, so no list can hold one.
+- **MONEY: the GM's list may hold a Multipower** (Peter, 2026-12-02: "gm's list should not be constrained"). `Gear.items` takes `MultipowerPurchase` beside `Purchase`. A carried Multipower matches a listed one only whole: its own shape and costs plus each slot's, with whether the slot is fixed or variable. Listing a slot's weapon alone does not list a Multipower holding it.
 - **MONEY:** listed gear is exempt from the power limits (the list limits it, 6E2 p.200); off-list gear and anything in Powers is still measured. Points totals are unchanged in both economies.
 
 ### Added — the builder buys a Multipower

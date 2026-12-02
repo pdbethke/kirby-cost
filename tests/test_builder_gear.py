@@ -380,3 +380,43 @@ def test_money_listed_slot_alone_does_not_list_the_multipower(provider, heroic):
     doc = _with_arms(provider, heroic, _arms())
     (problem,) = _gear_problems(doc, provider, _money(_sword(), _rifle()))
     assert problem.hd_id == doc["equipment"][0]["id"]
+
+
+# ── MONEY: a VPP on the list (Peter, 2026-12-02: "vpp lists yes"). Its
+#    contents change in play, so it matches on the pool alone. ───────────
+
+from kirby_cost.builder import VariablePowerPoolPurchase, buy_variable_power_pool  # noqa: E402
+
+
+def _kit(pool=30, contents=None):
+    return VariablePowerPoolPurchase(Kind.EQUIPMENT, "test kit", pool, 30, (),
+                                     contents if contents is not None else (_rifle(),))
+
+
+def _with_kit(provider, heroic, kit):
+    doc = _doc(provider, heroic)
+    return apply(doc, buy_variable_power_pool(doc, kit, template=heroic))
+
+
+def test_money_listed_vpp_is_fine(provider, heroic):
+    doc = _with_kit(provider, heroic, _kit())
+    assert _kinds(doc, provider, _money(_kit())) == set()
+
+
+def test_money_vpp_matches_whatever_it_holds(provider, heroic):
+    doc = _with_kit(provider, heroic, _kit(contents=(_sword(),)))
+    assert _gear_problems(doc, provider, _money(_kit())) == ()
+
+
+def test_money_bigger_pool_is_not_listed(provider, heroic):
+    doc = _with_kit(provider, heroic, _kit(pool=40))
+    (problem,) = _gear_problems(doc, provider, _money(_kit()))
+    assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
+
+
+def test_money_vpp_round_trips_through_hdc(provider, heroic, tmp_path):
+    doc = _with_kit(provider, heroic, _kit())
+    path = tmp_path / "kit.hdc"
+    write_hdc(build_from_json(doc), path)
+    reloaded = to_build_json(HDCLoader().load_file(str(path)))
+    assert _gear_problems(reloaded, provider, _money(_kit())) == ()
