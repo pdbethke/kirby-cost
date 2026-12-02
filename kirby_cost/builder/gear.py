@@ -132,26 +132,42 @@ def _fields(obj) -> tuple:
     return tuple((k, said.get(k)) for k in _WHAT)
 
 
-def _children(obj) -> tuple[list, list]:
-    """``obj``'s adders and modifiers, by the attributes its own export
-    reads (`SerializationMixin.to_build_dict`, `Modifier.to_build_dict`)."""
+def _children(obj) -> tuple[list, list, list]:
+    """``obj``'s selected adders, its modifiers and a Compound Power's parts,
+    by the attributes its own export reads (`SerializationMixin
+    .to_build_dict`, `Modifier.to_build_dict`)."""
     from kirby_cost.objects.modifier import Modifier
 
-    adders = list(getattr(obj, "_assigned_adders", None) or [])
+    adders = getattr(obj, "_assigned_adders", None) or []
     mods = getattr(obj, "assigned_modifiers" if isinstance(obj, Modifier)
                    else "_assigned_modifiers", None) or []
+    parts = getattr(obj, "powers", None) or []
     # A template adder is a choice, counted only when selected.
-    return [a for a in adders if a.to_build_dict().get("selected") is not False], list(mods)
+    return [a for a in adders if a.is_selected], list(mods), list(parts)
+
+
+def _multiset(shapes) -> tuple:
+    # Ordered by repr: two shapes may hold None where the other holds a
+    # string (one FOCUS with an option, one without), which `<` refuses.
+    return tuple(sorted(shapes, key=repr))
 
 
 def _shape(obj) -> tuple:
-    """``obj``'s structural fingerprint: its own fields, then its adders
-    and modifiers as multisets (HD's order is not the builder's). Read off
-    the loaded object, so a purchase built here, rebuilt from a doc, or
-    loaded from HD's file answers the same way."""
-    adders, mods = _children(obj)
-    return (_fields(obj), tuple(sorted(_shape(a) for a in adders)),
-            tuple(sorted(_shape(m) for m in mods)))
+    """``obj``'s structural fingerprint: its own fields, then its adders,
+    modifiers and (for a Compound Power) parts as multisets, since HD's
+    order is not the builder's. Read off the loaded object, so a purchase
+    built here, rebuilt from a doc, or loaded from HD's file answers the
+    same way."""
+    adders, mods, parts = _children(obj)
+    return (_fields(obj), _multiset(_shape(a) for a in adders),
+            _multiset(_shape(m) for m in mods), _multiset(_shape(p) for p in parts))
+
+
+def _fingerprint(obj) -> tuple:
+    """A top-level purchase's shape plus its engine-computed costs: a doc
+    that rewrites a cost (BASECOST on a modifier, a level cost) is not the
+    listed item, whatever its structure."""
+    return (_shape(obj), float(obj.active_cost), float(obj.real_cost))
 
 
 def _listed_shapes(doc: dict, gear: Gear, *, template_provider) -> set[tuple]:
@@ -168,7 +184,7 @@ def _listed_shapes(doc: dict, gear: Gear, *, template_provider) -> set[tuple]:
                         base_points=0, disad_points=0, experience=0)
     for item in gear.items:
         scratch = apply(scratch, [buy(scratch, item, template=chain)])
-    return {_shape(obj) for obj in _top_level_equipment(build_from_json(scratch))}
+    return {_fingerprint(obj) for obj in _top_level_equipment(build_from_json(scratch))}
 
 
 def listed(hero, doc: dict, gear: Gear, *, template_provider) -> tuple[set[str], list]:
@@ -179,7 +195,7 @@ def listed(hero, doc: dict, gear: Gear, *, template_provider) -> tuple[set[str],
     shapes = _listed_shapes(doc, gear, template_provider=template_provider)
     on, off = set(), []
     for obj in _top_level_equipment(hero):
-        if _shape(obj) in shapes:
+        if _fingerprint(obj) in shapes:
             on.add(str(obj.id))
         else:
             off.append(Problem(
@@ -196,13 +212,14 @@ def without(doc: dict, hd_ids: set[str]) -> dict:
     Peter, 2026-12-01)."""
     import copy
 
-    gone = set(hd_ids)
-    kept = []
-    for entry in doc["equipment"]:
-        if str(entry["id"]) in gone or str(entry.get("parent")) in gone:
-            gone.add(str(entry["id"]))
-            continue
-        kept.append(copy.deepcopy(entry))
+    gone = {str(i) for i in hd_ids}
+    while True:   # until no entry's parent is gone: order-independent
+        more = {str(e["id"]) for e in doc["equipment"]
+                if str(e.get("parent")) in gone} - gone
+        if not more:
+            break
+        gone |= more
+    kept = [copy.deepcopy(e) for e in doc["equipment"] if str(e["id"]) not in gone]
     return {**copy.deepcopy(doc), "equipment": kept}
 
 
