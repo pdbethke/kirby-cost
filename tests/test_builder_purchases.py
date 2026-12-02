@@ -16,7 +16,7 @@ import pytest
 
 from kirby_cost.builder import (
     AliasedPick, Kind, NotInTemplate, Pick, Purchase, Section, Template, apply, buy,
-    judge, new_build,
+    Gear, GearEconomy, judge, new_build,
 )
 from kirby_cost.io.build_json import build_from_json, to_build_json
 from kirby_cost.io.formats import load_build
@@ -293,7 +293,9 @@ def test_str_minimum_carries_its_number(template):
         (strmin,) = [m for m in hka.all_assigned_modifiers if m.xmlid == "STRMINIMUM"]
         assert strmin.selected_option.xmlid == "9-13"
         assert strmin.selected_option.alias == "12"
-    assert judge(out, limits=(), template_provider=template).problems == ()
+    # A money campaign whose list holds this sword (6E2 p.200).
+    assert judge(out, limits=(), template_provider=template,
+                 gear=Gear(GearEconomy.MONEY, (sword,))).problems == ()
 
 
 def test_an_alias_with_no_option_is_refused(ravel, template):

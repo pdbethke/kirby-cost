@@ -14,6 +14,7 @@ import pytest
 
 from kirby_cost.builder import (
     Kind, Pick, Problem, Purchase, Template, apply, buy, judge, new_build,
+    Gear, GearEconomy,
 )
 from kirby_cost.template.hdt_provider import HDTTemplateProvider
 
@@ -22,6 +23,10 @@ from kirby_cost.template.hdt_provider import HDTTemplateProvider
 _SAYS = {"RKA": "PD", "HKA": "PD", "ENERGYBLAST": "ED", "TRANSFORM": "a man into a statue",
          "DRAIN": "STR", "FAST_DRAW": "Small Arms", "EGOATTACK": "Human"}
 
+
+
+#: None of these builds carry gear: a points campaign's empty list.
+POINTS = Gear(GearEconomy.POINTS, ())
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +52,7 @@ def _power(xmlid, levels, *mods):
 
 def test_a_sound_build_has_no_problems(provider):
     doc = _with(_empty(provider), provider, _power("ENERGYBLAST", 8))
-    verdict = judge(doc, limits=(), template_provider=provider)
+    verdict = judge(doc, limits=(), template_provider=provider, gear=POINTS)
     assert verdict.problems == ()
     assert verdict.total_points == 40
     assert verdict.points_unspent == 360
@@ -56,7 +61,7 @@ def test_a_sound_build_has_no_problems(provider):
 def test_a_modifier_hd_refuses_is_a_problem_in_hds_words(provider):
     doc = _with(_empty(provider), provider,
                 _power("FLIGHT", 4, Pick("AOE", 0, None)))
-    (problem,) = judge(doc, limits=(), template_provider=provider).problems
+    (problem,) = judge(doc, limits=(), template_provider=provider, gear=POINTS).problems
     assert problem.kind is Problem.Kind.ILLEGAL_MODIFIER
     assert problem.xmlid == "AOE"
     assert "targeted on others" in problem.detail
@@ -67,7 +72,7 @@ def test_a_modifier_hd_refuses_is_a_problem_in_hds_words(provider):
 def test_spending_more_than_the_build_has_is_a_problem(provider):
     doc = _with(_empty(provider, base_points=20), provider,
                 _power("ENERGYBLAST", 8))
-    (problem,) = judge(doc, limits=(), template_provider=provider).problems
+    (problem,) = judge(doc, limits=(), template_provider=provider, gear=POINTS).problems
     assert problem.kind is Problem.Kind.OVER_POINTS
     assert "20" in problem.detail and "40" in problem.detail
 
@@ -88,7 +93,7 @@ def _psych():
 def test_complications_do_not_add_to_the_points(provider):
     doc = _with(_empty(provider, base_points=30, disad_points=20), provider,
                 _psych(), _power("ENERGYBLAST", 8))
-    verdict = judge(doc, limits=(), template_provider=provider)
+    verdict = judge(doc, limits=(), template_provider=provider, gear=POINTS)
     (problem,) = verdict.problems
     assert problem.kind is Problem.Kind.OVER_POINTS
     assert verdict.points_unspent == -10            # 30 - 40
@@ -98,7 +103,7 @@ def test_complications_do_not_add_to_the_points(provider):
 def test_falling_short_of_the_matching_complications_costs_points(provider):
     doc = _with(_empty(provider, base_points=50, disad_points=20), provider,
                 _power("ENERGYBLAST", 8))
-    verdict = judge(doc, limits=(), template_provider=provider)
+    verdict = judge(doc, limits=(), template_provider=provider, gear=POINTS)
     (problem,) = verdict.problems
     assert problem.kind is Problem.Kind.OVER_POINTS
     assert verdict.points_unspent == -10            # 50 - 20 short - 40

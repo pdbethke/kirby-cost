@@ -13,6 +13,7 @@ import pytest
 from kirby_cost.builder import (
     AddedDamage as A, Kind, Limit, Pick, Problem, Purchase, Replace, Template,
     apply, buy, judge, new_build,
+    Gear, GearEconomy,
 )
 from kirby_cost.io.build_json import build_from_json, to_build_json
 from kirby_cost.io.formats import load_build
@@ -23,6 +24,10 @@ from tests.corpus import require_authored_hdc
 #: attack's defence, a Transform's change, a Drain's target.
 _SAYS = {"RKA": "PD", "HKA": "PD", "ENERGYBLAST": "ED", "TRANSFORM": "a man into a statue",
          "DRAIN": "STR", "FAST_DRAW": "Small Arms", "EGOATTACK": "Human"}
+
+
+#: None of these builds carry gear: a points campaign's empty list.
+POINTS = Gear(GearEconomy.POINTS, ())
 
 
 EVERY = (A.STR, A.MARTIAL, A.CSL, A.HAYMAKER, A.VELOCITY, A.DEADLY_BLOW)
@@ -77,7 +82,7 @@ def _martial(doc, *rows):
 
 def _problems(doc, provider, limit, kind=Problem.Kind.OVER_LIMIT):
     return {p.hd_id: p.detail for p in judge(doc, limits=(limit,),
-                                             template_provider=provider).problems
+                                             template_provider=provider, gear=POINTS).problems
             if p.kind is kind}
 
 
@@ -249,7 +254,7 @@ def test_a_csl_that_names_nothing_on_the_build_is_reported_not_guessed(provider)
 @pytest.mark.parametrize("name", ["Ravel", "Bokor", "PowerLad"])
 def test_every_authored_character_is_measured_with_every_method(name, provider):
     doc = to_build_json(load_build(str(require_authored_hdc(name)), format="hdc"))
-    verdict = judge(doc, limits=(DC(0, EVERY, doubling=True),), template_provider=provider)
+    verdict = judge(doc, limits=(DC(0, EVERY, doubling=True),), template_provider=provider, gear=POINTS)
     assert [p for p in verdict.problems if p.kind is Problem.Kind.OVER_LIMIT]
 
 

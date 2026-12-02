@@ -18,7 +18,8 @@ the same thing (Peter, 2026-11-25).
    vehicle), holding exactly the characteristics HD gives it.
 
 4. `verdict` — `judge(doc)`: the build costed, and every problem in the
-   engine's own words (a modifier HD refuses; points over budget).
+   engine's own words (a modifier HD refuses; points over budget; gear the
+   campaign's economy does not allow, `gear`).
 
 5. `limits` — `PowerLevel` and `Limit`: a campaign's power level, the
    ceilings `judge` holds a build to (character-workshop spec §5.2).
@@ -29,6 +30,7 @@ from kirby_cost.builder.edits import (
 from kirby_cost.io.build_json import Section
 from kirby_cost.builder.new import Template, new_build
 from kirby_cost.builder.verdict import BuildVerdict, Problem, judge
+from kirby_cost.builder.gear import Gear, GearEconomy
 from kirby_cost.builder.limits import (
     AddedDamage, BOOK_DAMAGE_ADVANTAGES, DamageAdvantage, Limit, LimitError, PowerLevel,
 )
@@ -37,7 +39,7 @@ from kirby_cost.builder.purchases import (
 )
 
 __all__ = [
-    "Add", "AddedDamage", "AliasedPick", "BOOK_DAMAGE_ADVANTAGES", "BuildVerdict", "DamageAdvantage", "Edit", "EditConflict", "Kind", "Limit", "LimitError", "PowerLevel", "Problem", "judge", "NotInTemplate", "Pick",
+    "Add", "AddedDamage", "AliasedPick", "BOOK_DAMAGE_ADVANTAGES", "BuildVerdict", "DamageAdvantage", "Edit", "EditConflict", "Gear", "GearEconomy", "Kind", "Limit", "LimitError", "PowerLevel", "Problem", "judge", "NotInTemplate", "Pick",
     "DefensePurchase", "Purchase", "Remove", "Replace", "Section", "Template", "apply", "buy",
     "element", "ids", "new_build", "purchases",
 ]
