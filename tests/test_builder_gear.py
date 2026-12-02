@@ -1,0 +1,264 @@
+"""The campaign's gear economy, judged (modern-arsenal spec, "kirby-cost: the
+check"; plan 2026-12-02-judge-gear).
+
+Whether gear is paid for with Character Points or with money is a campaign
+setting (Peter, 2026-12-01). In a points campaign a weapon or armor is a
+Power bought with points (6E2 p.200), so one in the Equipment section is
+riding free. In a money campaign every Equipment purchase must be one of
+the GM's list, and the list, not the power level, limits it (6E2 p.200).
+"""
+from __future__ import annotations
+
+import pytest
+
+from kirby_cost.builder import (
+    AliasedPick, DefensePurchase, Gear, GearEconomy, Kind, Limit, Pick, Problem, Purchase, Template,
+    apply, buy, judge, new_build,
+)
+from kirby_cost.io.build_json import build_from_json, to_build_json
+from kirby_cost.io.hdc_loader import HDCLoader
+from kirby_cost.io.hdc_writer import write_hdc
+from kirby_cost.template.hdt_provider import HDTTemplateProvider
+
+POINTS = Gear(GearEconomy.POINTS, ())
+
+
+@pytest.fixture(scope="module")
+def provider():
+    return HDTTemplateProvider()
+
+
+@pytest.fixture(scope="module")
+def heroic(provider):
+    return provider.for_template(Template.HEROIC.value)
+
+
+def _sword(kind=Kind.EQUIPMENT, name="test sword", adders=(), modifiers=None):
+    mods = modifiers if modifiers is not None else (
+        Pick("FOCUS", 0, "OAF"), Pick("REALWEAPON", 0, None))
+    return Purchase(kind, "HKA", 1, name, None, adders, mods, "PD")
+
+
+def _vest():
+    return DefensePurchase(Kind.EQUIPMENT, "FORCEFIELD", 8, "test vest", None, (),
+                           (Pick("FOCUS", 0, "OIF"),), None, 4, 4, 0, 0)
+
+
+def _goggles():
+    return Purchase(Kind.EQUIPMENT, "NIGHTVISION", 0, "test goggles", None, (),
+                    (Pick("FOCUS", 0, "OIF"),), None)
+
+
+def _doc(provider, heroic, *purchases):
+    doc = new_build(Template.HEROIC, template_provider=provider, name="Test Gunman",
+                    base_points=175, disad_points=0, experience=0)
+    for p in purchases:
+        doc = apply(doc, [buy(doc, p, template=heroic)])
+    return doc
+
+
+def _equipment_id(doc, name):
+    (hd_id,) = [e["id"] for e in doc["equipment"] if e.get("name") == name]
+    return hd_id
+
+
+# ── Gear itself ───────────────────────────────────────────────────────────
+
+def test_judge_requires_gear(provider, heroic):
+    with pytest.raises(TypeError):
+        judge(_doc(provider, heroic), limits=(), template_provider=provider)
+
+
+def test_points_with_a_list_is_refused():
+    with pytest.raises(ValueError, match="points campaign has no gear list"):
+        Gear(GearEconomy.POINTS, (_sword(),))
+
+
+def test_a_power_is_not_gear():
+    with pytest.raises(ValueError, match="HKA"):
+        Gear(GearEconomy.MONEY, (_sword(kind=Kind.POWER),))
+
+
+def test_items_must_be_a_tuple():
+    with pytest.raises(ValueError, match="tuple"):
+        Gear(GearEconomy.MONEY, [_sword()])
+
+
+# ── POINTS ────────────────────────────────────────────────────────────────
+
+def test_points_weapon_in_equipment(provider, heroic):
+    doc = _doc(provider, heroic, _sword())
+    (problem,) = judge(doc, limits=(), template_provider=provider, gear=POINTS).problems
+    assert problem.kind is Problem.Kind.PAID_GEAR_IN_EQUIPMENT
+    assert problem.hd_id == _equipment_id(doc, "test sword")
+    assert "6E2 p.200" in problem.detail
+
+
+def test_points_armor_in_equipment(provider, heroic):
+    doc = _doc(provider, heroic, _vest())
+    (problem,) = judge(doc, limits=(), template_provider=provider, gear=POINTS).problems
+    assert problem.kind is Problem.Kind.PAID_GEAR_IN_EQUIPMENT
+    assert problem.hd_id == _equipment_id(doc, "test vest")
+
+
+def test_points_weapon_in_powers_is_fine(provider, heroic):
+    doc = _doc(provider, heroic, _sword(kind=Kind.POWER))
+    assert judge(doc, limits=(), template_provider=provider, gear=POINTS).problems == ()
+
+
+def test_points_other_equipment_is_fine(provider, heroic):
+    doc = _doc(provider, heroic, _goggles())
+    assert judge(doc, limits=(), template_provider=provider, gear=POINTS).problems == ()
+
+
+def test_points_totals_unchanged(provider, heroic):
+    bare = judge(_doc(provider, heroic), limits=(), template_provider=provider, gear=POINTS)
+    armed = judge(_doc(provider, heroic, _sword()), limits=(), template_provider=provider,
+                  gear=POINTS)
+    assert (armed.total_points, armed.points_unspent) == (bare.total_points, bare.points_unspent)
+
+
+# ── MONEY: on the list or not ─────────────────────────────────────────────
+
+def _money(*items):
+    return Gear(GearEconomy.MONEY, tuple(items))
+
+
+def _gear_problems(doc, provider, gear):
+    return judge(doc, limits=(), template_provider=provider, gear=gear).problems
+
+
+def test_money_listed_item_is_fine(provider, heroic):
+    doc = _doc(provider, heroic, _sword(), _vest())
+    assert _gear_problems(doc, provider, _money(_sword(), _vest())) == ()
+
+
+def test_money_renamed_copy_matches(provider, heroic):
+    doc = _doc(provider, heroic, _sword(name="Grandad's sword"))
+    assert _gear_problems(doc, provider, _money(_sword())) == ()
+
+
+def test_money_changed_copy_does_not(provider, heroic):
+    doc = _doc(provider, heroic, _sword(adders=(Pick("PLUSONEPIP", 0, None),)))
+    (problem,) = _gear_problems(doc, provider, _money(_sword()))
+    assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
+    assert problem.hd_id == _equipment_id(doc, "test sword")
+    assert "6E2 p.200" in problem.detail
+
+
+def test_money_option_alias_counts(provider, heroic):
+    def strmin(alias):
+        return _sword(modifiers=(Pick("FOCUS", 0, "OAF"),
+                                 AliasedPick("STRMINIMUM", 0, "9-13", alias=alias)))
+    doc = _doc(provider, heroic, strmin("12"))
+    (problem,) = _gear_problems(doc, provider, _money(strmin("11")))
+    assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
+
+
+def test_money_modifier_order_does_not_matter(provider, heroic):
+    listed = _sword()
+    doc = _doc(provider, heroic, _sword(modifiers=tuple(reversed(listed.modifiers))))
+    assert _gear_problems(doc, provider, _money(listed)) == ()
+
+
+def test_money_round_trips_through_hdc(provider, heroic, tmp_path):
+    """Review Focus 1: a real character arrives as HD's file."""
+    doc = _doc(provider, heroic, _sword(), _vest())
+    path = tmp_path / "gunman.hdc"
+    write_hdc(build_from_json(doc), path)
+    reloaded = to_build_json(HDCLoader().load_file(str(path)))
+    assert _gear_problems(reloaded, provider, _money(_sword(), _vest())) == ()
+
+
+def _off_list_gun():
+    return Purchase(Kind.EQUIPMENT, "RKA", 1, "test pistol", None, (),
+                    (Pick("FOCUS", 0, "OAF"), Pick("REALWEAPON", 0, None)), "PD")
+
+
+def test_money_item_in_a_list_folder_is_checked(provider, heroic):
+    """Review Focus 3: a List folder groups gear; it hides nothing."""
+    doc = _doc(provider, heroic, _off_list_gun())
+    folder = {"id": "900", "xmlid": "LIST", "name": "Kit", "alias": "Kit"}
+    doc = {**doc, "equipment": [folder, *({**e, "parent": "900"} for e in doc["equipment"])]}
+    (problem,) = _gear_problems(doc, provider, _money(_sword()))
+    assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
+    assert problem.hd_id != "900"
+
+
+def test_money_framework_is_one_purchase(provider, heroic):
+    doc = _doc(provider, heroic, _sword())
+    mp = {"id": "901", "xmlid": "MULTIPOWER", "base_cost": 15.0, "min_cost": 1.0,
+          "max_cost": 9999.0, "alias": "Multipower", "name": "Arms"}
+    doc = {**doc, "equipment": [mp, *({**e, "parent": "901"} for e in doc["equipment"])]}
+    (problem,) = _gear_problems(doc, provider, _money(_sword()))
+    assert (problem.kind, problem.hd_id) == (Problem.Kind.NOT_ON_THE_GEAR_LIST, "901")
+
+
+def test_money_powers_are_not_policed(provider, heroic):
+    doc = _doc(provider, heroic, _sword(kind=Kind.POWER))
+    assert _gear_problems(doc, provider, _money()) == ()
+
+
+def test_money_empty_list(provider, heroic):
+    doc = _doc(provider, heroic, _goggles())
+    (problem,) = _gear_problems(doc, provider, _money())
+    assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
+
+
+def test_points_framework_of_weapons_in_equipment(provider, heroic):
+    """A Multipower of weapons in Equipment is paid gear too, reported once."""
+    doc = _doc(provider, heroic, _sword())
+    mp = {"id": "901", "xmlid": "MULTIPOWER", "base_cost": 15.0, "min_cost": 1.0,
+          "max_cost": 9999.0, "alias": "Multipower", "name": "Arms"}
+    doc = {**doc, "equipment": [mp, *({**e, "parent": "901"} for e in doc["equipment"])]}
+    (problem,) = judge(doc, limits=(), template_provider=provider, gear=POINTS).problems
+    assert (problem.kind, problem.hd_id) == (Problem.Kind.PAID_GEAR_IN_EQUIPMENT, "901")
+
+
+# ── MONEY: the list limits listed gear, not the power level ───────────────
+
+def _rifle(kind=Kind.EQUIPMENT, name="test rifle"):
+    """RKA 2d6: 6 Damage Classes (6E1 p.98)."""
+    return Purchase(kind, "RKA", 2, name, None, (),
+                    (Pick("FOCUS", 0, "OAF"), Pick("REALWEAPON", 0, None)), "PD")
+
+
+DC3 = Limit(Limit.Kind.DAMAGE_CLASSES, 3, None, (), False, ())
+
+
+def _kinds(doc, provider, gear, limits=(DC3,)):
+    return {(p.kind, p.hd_id)
+            for p in judge(doc, limits=limits, template_provider=provider, gear=gear).problems}
+
+
+def test_money_listed_gun_is_exempt(provider, heroic):
+    doc = _doc(provider, heroic, _rifle())
+    assert _kinds(doc, provider, _money(_rifle())) == set()
+
+
+def test_money_offlist_gun_reports_both(provider, heroic):
+    doc = _doc(provider, heroic, _rifle())
+    gun = _equipment_id(doc, "test rifle")
+    assert _kinds(doc, provider, _money(_sword())) == {
+        (Problem.Kind.NOT_ON_THE_GEAR_LIST, gun), (Problem.Kind.OVER_LIMIT, gun)}
+
+
+def test_money_same_gun_in_powers_is_limited(provider, heroic):
+    doc = _doc(provider, heroic, _rifle(kind=Kind.POWER))
+    (kind,) = {k for k, _ in _kinds(doc, provider, _money(_rifle()))}
+    assert kind is Problem.Kind.OVER_LIMIT
+
+
+def test_points_equipment_gun_is_still_limited(provider, heroic):
+    doc = _doc(provider, heroic, _rifle())
+    gun = _equipment_id(doc, "test rifle")
+    assert _kinds(doc, provider, POINTS) == {
+        (Problem.Kind.PAID_GEAR_IN_EQUIPMENT, gun), (Problem.Kind.OVER_LIMIT, gun)}
+
+
+def test_exemption_leaves_totals_alone(provider, heroic):
+    doc = _doc(provider, heroic, _rifle(), _rifle(kind=Kind.POWER, name="built-in rifle"))
+    limited = judge(doc, limits=(DC3,), template_provider=provider, gear=_money(_rifle()))
+    free = judge(doc, limits=(), template_provider=provider, gear=_money(_rifle()))
+    assert (limited.total_points, limited.points_unspent) == (free.total_points,
+                                                               free.points_unspent)

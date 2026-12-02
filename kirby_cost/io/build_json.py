@@ -54,7 +54,7 @@ _ATTR = {"levels": "LEVELS", "alias": "ALIAS",
          # character kept them through one export shape and lost them through
          # the other.
          "name": "NAME",
-         "option_id": "OPTIONID", "input": "INPUT",
+         "option_id": "OPTIONID", "option_alias": "OPTION_ALIAS", "input": "INPUT",
          "notes": "NOTES", "text": "TEXT",
          "id": "ID", "parent": "PARENTID", "base_cost": "BASECOST",
          "level_cost": "LVLCOST", "level_value": "LVLVAL",

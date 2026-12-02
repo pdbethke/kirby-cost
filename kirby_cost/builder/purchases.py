@@ -63,6 +63,21 @@ class Pick:
 
 
 @dataclass(frozen=True)
+class AliasedPick(Pick):
+    """A modifier whose chosen option carries HD's OPTION_ALIAS: the number
+    HD records beside a band option (STR Minimum's band "9-13" with the
+    alias "12" is the STR Min itself). Same shape as `DefensePurchase`: a
+    subclass with a required field, so plain `Pick` gains no optional one.
+
+    The alias is NOT checked against the option's band: STRMINIMUM's "4-8"
+    with the alias "12" is accepted, so callers keep the two consistent.
+    A modifier only: an adder's alias does not survive a round trip, so an
+    `AliasedPick` as an adder is refused."""
+
+    alias: str
+
+
+@dataclass(frozen=True)
 class Purchase:
     """One thing bought, by XMLID."""
 
@@ -176,9 +191,15 @@ def _option(owner: str, what: str, option: str | None,
 
 
 def _pick(owner: str, pick: Pick, entry: Any) -> Obj:
-    return {"xmlid": pick.xmlid, "levels": pick.levels,
-            **_option(owner, pick.xmlid, pick.option,
-                      getattr(entry, "options", None))}
+    out = {"xmlid": pick.xmlid, "levels": pick.levels,
+           **_option(owner, pick.xmlid, pick.option,
+                     getattr(entry, "options", None))}
+    if isinstance(pick, AliasedPick):
+        if pick.option is None:
+            raise ValueError(
+                f"{owner}: {pick.xmlid} carries an option alias but names no option")
+        out["option_alias"] = pick.alias
+    return out
 
 
 def _adder(owner: str, pick: Pick, entry: Any) -> Obj:
@@ -187,6 +208,10 @@ def _adder(owner: str, pick: Pick, entry: Any) -> Obj:
     file states (HD always states it), so an option written without its cost
     was priced at the adder's bare default: a Common, Total Psychological
     Complication came out at 5 points, not 20 (6E1 p.428)."""
+    if isinstance(pick, AliasedPick):
+        raise ValueError(
+            f"{owner}: the adder {pick.xmlid} carries an option alias; an adder's "
+            f"alias does not survive a round trip, so it is refused")
     adder = _pick(owner, pick, entry)
     if pick.option is not None:
         adder["base_cost"] = entry.options[pick.option].base_cost
@@ -276,4 +301,4 @@ def buy(doc: dict, purchase: Purchase, *, template) -> Add:
                element(purchase, template=template, mint=_IdMint(doc)))
 
 
-__all__ = ["Kind", "NotInTemplate", "Pick", "Purchase", "buy", "element"]
+__all__ = ["AliasedPick", "Kind", "NotInTemplate", "Pick", "Purchase", "buy", "element"]

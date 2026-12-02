@@ -13,7 +13,11 @@ the build, then reports every problem in the engine's own words:
   Matching Complications, less any it falls short of (6E1 p.30, p.269);
 * ``OVER_LIMIT`` — a measure beyond a ceiling of the campaign's power level
   (`kirby_cost.builder.limits`): the purchase measured, or None for a
-  whole-character measure, and what was measured against what.
+  whole-character measure, and what was measured against what;
+* ``PAID_GEAR_IN_EQUIPMENT`` — in a POINTS campaign, a weapon or armor in
+  the Equipment section, riding free of the points total (6E2 p.200);
+* ``NOT_ON_THE_GEAR_LIST`` — in a MONEY campaign, an Equipment purchase
+  that is not one of the GM's list (`kirby_cost.builder.gear`).
 
 An empty ``problems`` is a sound build. What to do with one that is not
 (refuse it, ask the AI again, show the GM) is the caller's decision.
@@ -26,8 +30,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+from typing import TYPE_CHECKING
 
 from kirby_cost.io.build_json import build_from_json
+
+if TYPE_CHECKING:
+    from kirby_cost.builder.gear import Gear
 
 
 @dataclass(frozen=True)
@@ -42,6 +50,10 @@ class Problem:
         #: Weapon Element or a Deadly Blow whose reach is not stated
         #: (workshop plan 1b, R14). Reported, never guessed.
         UNMEASURED = "unmeasured"
+        #: A POINTS campaign's weapon or armor bought as Equipment (6E2 p.200).
+        PAID_GEAR_IN_EQUIPMENT = "paid_gear_in_equipment"
+        #: A MONEY campaign's Equipment that is not on the GM's list.
+        NOT_ON_THE_GEAR_LIST = "not_on_the_gear_list"
 
     kind: "Problem.Kind"
     #: The purchase it is about (its HD ``ID``), or None for the whole build.
@@ -69,13 +81,16 @@ def _purchases(hero):
         yield from getattr(hero, section, None) or []
 
 
-def judge(doc: dict, *, limits: tuple, template_provider) -> BuildVerdict:
+def judge(doc: dict, *, limits: tuple, template_provider, gear: Gear) -> BuildVerdict:
     """Cost ``doc`` (a curated build doc) and report every problem with it.
 
     ``limits`` are the power level's ceilings (`Limit`; ``()`` for none) and
     ``template_provider`` the `HDTTemplateProvider` the build was made with,
-    which says what its declared template holds. Both are required.
+    which says what its declared template holds, and ``gear`` the
+    campaign's `Gear` (its economy and, for MONEY, the GM's list). All
+    three are required.
     """
+    from kirby_cost.builder import gear as _gear
     from kirby_cost.builder.limits import measure_all
     from kirby_cost.validation import verify
 
@@ -93,7 +108,13 @@ def judge(doc: dict, *, limits: tuple, template_provider) -> BuildVerdict:
             Problem.Kind.OVER_POINTS, None, None,
             f"spends {total:g} points of {hero.spendable_points:g}: "
             f"{-unspent:g} over (6E1 p.30)"))
-    problems.extend(measure_all(hero, doc, limits,
+    gear_problems, m_hero, m_doc = _gear.check(hero, doc, gear,
+                                               template_provider=template_provider)
+    problems.extend(gear_problems)
+    # In a money campaign the GM's list limits listed gear, not the power
+    # level (6E2 p.200): the limits measure the build without it. Points
+    # totals above stay the whole build's.
+    problems.extend(measure_all(m_hero, m_doc, limits,
                                 template_provider=template_provider))
     return BuildVerdict(total_points=total, points_unspent=unspent,
                         problems=tuple(problems))

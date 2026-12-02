@@ -15,7 +15,8 @@ from __future__ import annotations
 import pytest
 
 from kirby_cost.builder import (
-    Kind, NotInTemplate, Pick, Purchase, Section, apply, buy,
+    AliasedPick, Kind, NotInTemplate, Pick, Purchase, Section, Template, apply, buy,
+    Gear, GearEconomy, judge, new_build,
 )
 from kirby_cost.io.build_json import build_from_json, to_build_json
 from kirby_cost.io.formats import load_build
@@ -271,3 +272,44 @@ def test_a_talent_pays_its_base_and_its_adders(ravel, template):
                               Pick("AREA", 0, "IMMEDIATE_VICINITY")))
     _, sense = _bought(ravel, danger, template)
     assert sense.active_cost == 15 + 10 + 5
+
+
+def test_str_minimum_carries_its_number(template):
+    """HD records a weapon's STR Minimum as the band option plus its number as
+    the option's alias (6E1 p.347); a reload must give both back."""
+    # STRMINIMUM is defined by the Heroic template, not Main6E: buy against
+    # the chain the build's own template names.
+    chain = template.for_template(Template.HEROIC.value)
+    doc = new_build(Template.HEROIC, template_provider=template, name="Armed",
+                    base_points=75, disad_points=0, experience=0)
+    sword = Purchase(Kind.EQUIPMENT, "HKA", 1, "Test Sword", None, (),
+                     (Pick("FOCUS", 0, "OAF"), AliasedPick("STRMINIMUM", 0, "9-13", alias="12")),
+                     "PD")
+    edit = buy(doc, sword, template=chain)
+    out = apply(doc, [edit])
+    for rebuilt in (out, to_build_json(build_from_json(out))):
+        (hka,) = [o for o in build_from_json(rebuilt).equipment
+                  if str(o.id) == edit.obj["id"]]
+        (strmin,) = [m for m in hka.all_assigned_modifiers if m.xmlid == "STRMINIMUM"]
+        assert strmin.selected_option.xmlid == "9-13"
+        assert strmin.selected_option.alias == "12"
+    # A money campaign whose list holds this sword (6E2 p.200).
+    assert judge(out, limits=(), template_provider=template,
+                 gear=Gear(GearEconomy.MONEY, (sword,))).problems == ()
+
+
+def test_an_alias_with_no_option_is_refused(ravel, template):
+    chain = template.for_template(Template.HEROIC.value)
+    doc = new_build(Template.HEROIC, template_provider=template, name="Armed",
+                    base_points=75, disad_points=0, experience=0)
+    sword = Purchase(Kind.EQUIPMENT, "HKA", 1, "Test Sword", None, (),
+                     (AliasedPick("STRMINIMUM", 0, None, alias="12"),), "PD")
+    with pytest.raises(ValueError, match="STRMINIMUM.*alias.*no option"):
+        buy(doc, sword, template=chain)
+
+
+def test_an_aliased_adder_is_refused(ravel, template):
+    """An adder's alias does not survive a round trip, so it is refused."""
+    bad = _blast(adders=(AliasedPick("PLUSONEHALFDIE", 0, None, alias="1"),))
+    with pytest.raises(ValueError, match="ENERGYBLAST.*PLUSONEHALFDIE.*alias"):
+        buy(ravel, bad, template=template)

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### BREAKING — `judge` states the campaign's gear economy
+- **`judge(doc, *, limits, template_provider, gear)`**: `gear` is required, with no default. `Gear(economy, items)` (`kirby_cost.builder.gear`): `GearEconomy.POINTS` with `()`, or `GearEconomy.MONEY` with the GM's list as Equipment `Purchase`s. kirby-cost never imports a list; the caller passes it.
+- **POINTS:** a weapon or armor in the Equipment section is `Problem.Kind.PAID_GEAR_IN_EQUIPMENT` (6E2 p.200: in a Superheroic campaign weapons are Powers bought with points). A weapon is a purchase with a damaging part, armor a split defence; a framework is either when a slot is. Other equipment is not policed.
+- **MONEY:** every top-level Equipment purchase must equal a list item structurally (xmlid, levels, option and the option alias in effect, input, PD/ED split, adders and modifiers as multisets), or it is `Problem.Kind.NOT_ON_THE_GEAR_LIST`. The match reads the loaded objects, so a builder doc, a rebuilt doc and an `.hdc` all answer alike. Names are ignored: a renamed copy is the same gun. A framework is matched whole; a List folder hides nothing.
+- **MONEY:** listed gear is exempt from the power limits (the list limits it, 6E2 p.200); off-list gear and anything in Powers is still measured. Points totals are unchanged in both economies.
+
+### Added — `AliasedPick`: a modifier pick that carries HD's option alias
+- **`kirby_cost.builder.AliasedPick(xmlid, levels, option, alias)`**: a `Pick` for a modifier whose chosen option carries HD's `OPTION_ALIAS`, the number HD records beside a band option (STR Minimum's band "9-13" with alias "12" is the STR Min itself). It is refused as an adder (an adder's alias does not survive a round trip) and when it names no option; the alias is not checked against the option's band, so callers keep them consistent.
+- **`Modifier.to_build_dict` now emits `option_alias`** when a modifier states a non-empty one, so the rebuild docs of existing characters that carry such aliases gain that key. HDC loads are unchanged.
+- A build doc's `option_alias` on a modifier is now honoured on load, so a built STR Minimum reloads as the band and its number.
+
 ## 0.9.0 — 2026-11-27
 
 ### Added — `kirby_cost.builder`: make and change builds through the engine
