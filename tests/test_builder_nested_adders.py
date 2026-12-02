@@ -77,3 +77,22 @@ def test_round_trips_through_hdc(provider, heroic, tmp_path):
     (child,) = group.assigned_adders
     assert child.xmlid == "HANDGUNS" and child.is_selected
     assert float(skill.real_cost) == 1.0
+
+
+def test_a_group_with_no_children_is_refused():
+    """An empty group would write an unselected group with nothing under
+    it: a purchase that buys nothing, silently. Refused when made."""
+    with pytest.raises(ValueError, match="SMALLARMS"):
+        NestedPick("SMALLARMS", 0, None, picks=())
+
+
+def test_a_child_named_twice_is_refused():
+    with pytest.raises(ValueError, match="SMALLARMS.*HANDGUNS"):
+        NestedPick("SMALLARMS", 0, None,
+                   picks=(Pick("HANDGUNS", 0, None), Pick("HANDGUNS", 0, None)))
+
+
+def test_two_different_children_are_fine():
+    pick = NestedPick("SMALLARMS", 0, None,
+                      picks=(Pick("HANDGUNS", 0, None), Pick("RIFLES", 0, None)))
+    assert [p.xmlid for p in pick.picks] == ["HANDGUNS", "RIFLES"]

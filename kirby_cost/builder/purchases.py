@@ -100,9 +100,26 @@ class NestedPick(Pick):
     field, so plain `Pick` gains no optional one. Each child is checked
     against the group's own sub-adders in the template. As HD writes a lone
     specific weapon kind, the group adder is left unselected and the child
-    is the one selected."""
+    is the one selected.
+
+    Refused when made (ValueError naming the group): no children, which
+    would write a group that buys nothing, and a child named twice. Both
+    are refused from the start so that refusing them is never a breaking
+    change later."""
 
     picks: tuple[Pick, ...]
+
+    def __post_init__(self) -> None:
+        if not self.picks:
+            raise ValueError(
+                f"the group adder {self.xmlid} picks no children: a NestedPick "
+                f"is bought through at least one of its sub-adders")
+        seen: set[str] = set()
+        for child in self.picks:
+            if child.xmlid in seen:
+                raise ValueError(
+                    f"the group adder {self.xmlid} picks {child.xmlid} twice")
+            seen.add(child.xmlid)
 
 
 @dataclass(frozen=True)
