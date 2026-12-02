@@ -12,9 +12,12 @@ from __future__ import annotations
 import pytest
 
 from kirby_cost.builder import (
-    DefensePurchase, Gear, GearEconomy, Kind, Pick, Problem, Purchase, Template,
+    AliasedPick, DefensePurchase, Gear, GearEconomy, Kind, Pick, Problem, Purchase, Template,
     apply, buy, judge, new_build,
 )
+from kirby_cost.io.build_json import build_from_json, to_build_json
+from kirby_cost.io.hdc_loader import HDCLoader
+from kirby_cost.io.hdc_writer import write_hdc
 from kirby_cost.template.hdt_provider import HDTTemplateProvider
 
 POINTS = Gear(GearEconomy.POINTS, ())
@@ -113,3 +116,100 @@ def test_points_totals_unchanged(provider, heroic):
     armed = judge(_doc(provider, heroic, _sword()), limits=(), template_provider=provider,
                   gear=POINTS)
     assert (armed.total_points, armed.points_unspent) == (bare.total_points, bare.points_unspent)
+
+
+# ── MONEY: on the list or not ─────────────────────────────────────────────
+
+def _money(*items):
+    return Gear(GearEconomy.MONEY, tuple(items))
+
+
+def _gear_problems(doc, provider, gear):
+    return judge(doc, limits=(), template_provider=provider, gear=gear).problems
+
+
+def test_money_listed_item_is_fine(provider, heroic):
+    doc = _doc(provider, heroic, _sword(), _vest())
+    assert _gear_problems(doc, provider, _money(_sword(), _vest())) == ()
+
+
+def test_money_renamed_copy_matches(provider, heroic):
+    doc = _doc(provider, heroic, _sword(name="Grandad's sword"))
+    assert _gear_problems(doc, provider, _money(_sword())) == ()
+
+
+def test_money_changed_copy_does_not(provider, heroic):
+    doc = _doc(provider, heroic, _sword(adders=(Pick("PLUSONEPIP", 0, None),)))
+    (problem,) = _gear_problems(doc, provider, _money(_sword()))
+    assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
+    assert problem.hd_id == _equipment_id(doc, "test sword")
+    assert "6E2 p.200" in problem.detail
+
+
+def test_money_option_alias_counts(provider, heroic):
+    def strmin(alias):
+        return _sword(modifiers=(Pick("FOCUS", 0, "OAF"),
+                                 AliasedPick("STRMINIMUM", 0, "9-13", alias=alias)))
+    doc = _doc(provider, heroic, strmin("12"))
+    (problem,) = _gear_problems(doc, provider, _money(strmin("11")))
+    assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
+
+
+def test_money_modifier_order_does_not_matter(provider, heroic):
+    listed = _sword()
+    doc = _doc(provider, heroic, _sword(modifiers=tuple(reversed(listed.modifiers))))
+    assert _gear_problems(doc, provider, _money(listed)) == ()
+
+
+def test_money_round_trips_through_hdc(provider, heroic, tmp_path):
+    """Review Focus 1: a real character arrives as HD's file."""
+    doc = _doc(provider, heroic, _sword(), _vest())
+    path = tmp_path / "gunman.hdc"
+    write_hdc(build_from_json(doc), path)
+    reloaded = to_build_json(HDCLoader().load_file(str(path)))
+    assert _gear_problems(reloaded, provider, _money(_sword(), _vest())) == ()
+
+
+def _off_list_gun():
+    return Purchase(Kind.EQUIPMENT, "RKA", 1, "test pistol", None, (),
+                    (Pick("FOCUS", 0, "OAF"), Pick("REALWEAPON", 0, None)), "PD")
+
+
+def test_money_item_in_a_list_folder_is_checked(provider, heroic):
+    """Review Focus 3: a List folder groups gear; it hides nothing."""
+    doc = _doc(provider, heroic, _off_list_gun())
+    folder = {"id": "900", "xmlid": "LIST", "name": "Kit", "alias": "Kit"}
+    doc = {**doc, "equipment": [folder, *({**e, "parent": "900"} for e in doc["equipment"])]}
+    (problem,) = _gear_problems(doc, provider, _money(_sword()))
+    assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
+    assert problem.hd_id != "900"
+
+
+def test_money_framework_is_one_purchase(provider, heroic):
+    doc = _doc(provider, heroic, _sword())
+    mp = {"id": "901", "xmlid": "MULTIPOWER", "base_cost": 15.0, "min_cost": 1.0,
+          "max_cost": 9999.0, "alias": "Multipower", "name": "Arms"}
+    doc = {**doc, "equipment": [mp, *({**e, "parent": "901"} for e in doc["equipment"])]}
+    (problem,) = _gear_problems(doc, provider, _money(_sword()))
+    assert (problem.kind, problem.hd_id) == (Problem.Kind.NOT_ON_THE_GEAR_LIST, "901")
+
+
+def test_money_powers_are_not_policed(provider, heroic):
+    doc = _doc(provider, heroic, _sword(kind=Kind.POWER))
+    assert _gear_problems(doc, provider, _money()) == ()
+
+
+def test_money_empty_list(provider, heroic):
+    doc = _doc(provider, heroic, _goggles())
+    (problem,) = _gear_problems(doc, provider, _money())
+    assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
+
+
+def test_points_framework_of_weapons_in_equipment(provider, heroic):
+    """A Multipower of weapons in Equipment is paid gear too, reported once."""
+    doc = _doc(provider, heroic, _sword())
+    mp = {"id": "901", "xmlid": "MULTIPOWER", "base_cost": 15.0, "min_cost": 1.0,
+          "max_cost": 9999.0, "alias": "Multipower", "name": "Arms"}
+    doc = {**doc, "equipment": [mp, *({**e, "parent": "901"} for e in doc["equipment"])]}
+    (problem,) = judge(doc, limits=(), template_provider=provider, gear=POINTS).problems
+    assert (problem.kind, problem.hd_id) == (Problem.Kind.PAID_GEAR_IN_EQUIPMENT, "901")

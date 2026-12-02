@@ -63,22 +63,39 @@ class Gear:
                     f"a gear list holds Equipment only")
 
 
-def _top_level_equipment(hero) -> Iterator:
-    """Every Equipment purchase a character carries as one thing: not a
-    `List` folder, and not a framework's slot (the framework is the thing)."""
+def _is_folder(obj) -> bool:
+    """An HD List: a folder that groups purchases and is none itself. A
+    Multipower, VPP or Elemental Control is a `List` subclass too, but it is
+    a purchase (a pool of points), so it is not a folder."""
+    from kirby_cost.objects.frameworks import (
+        is_elemental_control, is_multipower, is_vpp,
+    )
     from kirby_cost.objects.list import List
 
+    return isinstance(obj, List) and not (
+        is_multipower(obj) or is_vpp(obj) or is_elemental_control(obj))
+
+
+def _top_level_equipment(hero) -> Iterator:
+    """Every Equipment purchase a character carries as one thing: not a
+    folder, and not a framework's slot (the framework is the thing)."""
     for obj in getattr(hero, "equipment", None) or []:
-        if isinstance(obj, List):
+        if _is_folder(obj):
             continue
         parent = getattr(obj, "parent", None)
-        if parent is None or isinstance(parent, List):
+        if parent is None or _is_folder(parent):
             yield obj
 
 
-def _is_weapon_or_armor(obj) -> bool:
+def _is_weapon_or_armor(obj, hero) -> bool:
+    """RULING (spec): a weapon is a purchase with a part that does damage;
+    armor is a split defence. A framework is either when a slot is."""
     from kirby_cost.builder.limits import _parts
 
+    slots = [o for o in getattr(hero, "equipment", None) or []
+             if getattr(o, "parent", None) is obj]
+    if slots:
+        return any(_is_weapon_or_armor(slot, hero) for slot in slots)
     if (obj.xmlid or "").upper() in SPLIT_DEFENCES:
         return True
     return any(getattr(part, "does_damage", False) for part in _parts(obj))
@@ -86,6 +103,90 @@ def _is_weapon_or_armor(obj) -> bool:
 
 def _name(obj) -> str:
     return f"{obj.xmlid} {getattr(obj, 'name', '') or ''!r}".rstrip()
+
+
+#: What a purchase IS, for the list check (spec: xmlid, levels, adders,
+#: modifiers, options). Its name, display alias and notes are not: a
+#: renamed copy is still the same gun.
+_WHAT = ("xmlid", "levels", "option_id", "option_alias", "input",
+         "pd_levels", "ed_levels", "md_levels", "powd_levels")
+
+
+def _alias_in_effect(obj) -> str | None:
+    """The option alias as HD shows and writes it: the one the purchase
+    states, else its option's own (`serialize`: the writer fills
+    OPTION_ALIAS from the template option when none is stated, so a doc
+    without one and HD's file with "OAF" are the same Focus)."""
+    stated = getattr(obj, "source_option_alias", "") or ""
+    if stated:
+        return stated
+    option = getattr(obj, "_selected_option", None)
+    return option.alias if option is not None else None
+
+
+def _fields(obj) -> tuple:
+    d = obj.to_build_dict()
+    # The doc writer omits a level of 0 (`to_build_dict`), so an absent
+    # "levels" IS 0 in this format; every other field is compared as written.
+    said = {**d, "levels": d.get("levels", 0), "option_alias": _alias_in_effect(obj)}
+    return tuple((k, said.get(k)) for k in _WHAT)
+
+
+def _children(obj) -> tuple[list, list]:
+    """``obj``'s adders and modifiers, by the attributes its own export
+    reads (`SerializationMixin.to_build_dict`, `Modifier.to_build_dict`)."""
+    from kirby_cost.objects.modifier import Modifier
+
+    adders = list(getattr(obj, "_assigned_adders", None) or [])
+    mods = getattr(obj, "assigned_modifiers" if isinstance(obj, Modifier)
+                   else "_assigned_modifiers", None) or []
+    # A template adder is a choice, counted only when selected.
+    return [a for a in adders if a.to_build_dict().get("selected") is not False], list(mods)
+
+
+def _shape(obj) -> tuple:
+    """``obj``'s structural fingerprint: its own fields, then its adders
+    and modifiers as multisets (HD's order is not the builder's). Read off
+    the loaded object, so a purchase built here, rebuilt from a doc, or
+    loaded from HD's file answers the same way."""
+    adders, mods = _children(obj)
+    return (_fields(obj), tuple(sorted(_shape(a) for a in adders)),
+            tuple(sorted(_shape(m) for m in mods)))
+
+
+def _listed_shapes(doc: dict, gear: Gear, *, template_provider) -> set[tuple]:
+    """The list's items, bought into a scratch build on ``doc``'s own
+    template and loaded by the same loader as the build being judged."""
+    from kirby_cost.builder.edits import apply
+    from kirby_cost.builder.new import Template, new_build
+    from kirby_cost.builder.purchases import buy
+    from kirby_cost.io.build_json import build_from_json
+
+    template = Template(doc["template"])
+    chain = template_provider.for_template(template.value)
+    scratch = new_build(template, template_provider=template_provider, name="gear list",
+                        base_points=0, disad_points=0, experience=0)
+    for item in gear.items:
+        scratch = apply(scratch, [buy(scratch, item, template=chain)])
+    return {_shape(obj) for obj in _top_level_equipment(build_from_json(scratch))}
+
+
+def listed(hero, doc: dict, gear: Gear, *, template_provider) -> tuple[set[str], list]:
+    """The ids of ``hero``'s top-level Equipment that is on ``gear``'s list,
+    and a ``NOT_ON_THE_GEAR_LIST`` problem for each one that is not."""
+    from kirby_cost.builder.verdict import Problem
+
+    shapes = _listed_shapes(doc, gear, template_provider=template_provider)
+    on, off = set(), []
+    for obj in _top_level_equipment(hero):
+        if _shape(obj) in shapes:
+            on.add(str(obj.id))
+        else:
+            off.append(Problem(
+                Problem.Kind.NOT_ON_THE_GEAR_LIST, str(obj.id), None,
+                f"{_name(obj)} is not on the campaign's gear list; in a money "
+                f"campaign the GM's list says what gear there is (6E2 p.200)"))
+    return on, off
 
 
 def problems(hero, doc: dict, gear: Gear, *, template_provider) -> list:
@@ -99,8 +200,8 @@ def problems(hero, doc: dict, gear: Gear, *, template_provider) -> list:
             Problem.Kind.PAID_GEAR_IN_EQUIPMENT, str(obj.id), None,
             f"{_name(obj)} is a weapon or armor in Equipment; in a points campaign "
             f"it is a Power bought with points (6E2 p.200)")
-            for obj in _top_level_equipment(hero) if _is_weapon_or_armor(obj)]
-    return []
+            for obj in _top_level_equipment(hero) if _is_weapon_or_armor(obj, hero)]
+    return listed(hero, doc, gear, template_provider=template_provider)[1]
 
 
-__all__ = ["Gear", "GearEconomy", "problems"]
+__all__ = ["Gear", "GearEconomy", "listed", "problems"]
