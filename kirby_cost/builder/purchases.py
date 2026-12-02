@@ -301,4 +301,72 @@ def buy(doc: dict, purchase: Purchase, *, template) -> Add:
                element(purchase, template=template, mint=_IdMint(doc)))
 
 
-__all__ = ["AliasedPick", "Kind", "NotInTemplate", "Pick", "Purchase", "buy", "element"]
+@dataclass(frozen=True)
+class Slot:
+    """One power in a Multipower: the purchase, and whether the slot is
+    fixed (HD's ULTRA_SLOT: it pays a tenth of its Active Points) or
+    variable (a fifth)."""
+
+    purchase: Purchase
+    fixed: bool
+
+
+@dataclass(frozen=True)
+class MultipowerPurchase:
+    """A Multipower: its reserve, the modifiers common to every slot, and
+    its slots. A Multipower is no template entry (HD builds it in code), so
+    the builder writes what HD's own file holds for one: the reserve as
+    BASECOST, and each slot naming it as ``parent``. Peter, 2026-12-02 ("gm's
+    list should not be constrained"): a GM's gear list may hold one."""
+
+    kind: Kind
+    name: str
+    reserve: int
+    modifiers: tuple[Pick, ...]
+    slots: tuple[Slot, ...]
+
+    def __post_init__(self) -> None:
+        if self.kind not in (Kind.POWER, Kind.EQUIPMENT):
+            raise ValueError(
+                f"a Multipower is bought in POWER or EQUIPMENT, not {self.kind.name}")
+        if not isinstance(self.reserve, int) or self.reserve <= 0:
+            raise ValueError(f"a Multipower's reserve is a positive number, not {self.reserve!r}")
+        if not isinstance(self.slots, tuple) or not isinstance(self.modifiers, tuple):
+            raise ValueError("a Multipower's slots and modifiers are each a tuple")
+        if not self.slots:
+            raise ValueError("a Multipower holds at least one slot")
+        for slot in self.slots:
+            if not isinstance(slot, Slot):
+                raise ValueError(f"not a Slot: {slot!r}")
+            if slot.purchase.kind is not self.kind:
+                raise ValueError(
+                    f"slot {slot.purchase.xmlid} ({slot.purchase.name!r}) is a "
+                    f"{slot.purchase.kind.name} purchase in a {self.kind.name} Multipower")
+
+
+def buy_multipower(doc: dict, purchase: MultipowerPurchase, *, template) -> list[Add]:
+    """The `Add` edits that buy ``purchase`` into ``doc``'s build: the
+    framework first, then each slot naming it. Apply them together, in order."""
+    mint = _IdMint(doc)
+    framework: Obj = {"id": mint(), "xmlid": "MULTIPOWER", "name": purchase.name,
+                      "base_cost": float(purchase.reserve)}
+    modifiers: list[Obj] = []
+    for pick in purchase.modifiers:
+        mod = template.get_template_data(pick.xmlid, "modifiers")
+        if mod is None or mod.xmlid != pick.xmlid:
+            raise NotInTemplate(f"{pick.xmlid}: not a modifier in the template")
+        _this_edition(template, pick.xmlid)
+        modifiers.append(_pick("MULTIPOWER", pick, mod))
+    if modifiers:
+        framework["modifiers"] = modifiers
+    section = purchase.kind.build_section
+    edits = [Add(section, framework)]
+    for slot in purchase.slots:
+        obj = element(slot.purchase, template=template, mint=mint)
+        edits.append(Add(section, {**obj, "parent": framework["id"],
+                                   "ultra_slot": slot.fixed}))
+    return edits
+
+
+__all__ = ["AliasedPick", "Kind", "MultipowerPurchase", "NotInTemplate", "Pick", "Purchase",
+           "Slot", "buy", "buy_multipower", "element"]
