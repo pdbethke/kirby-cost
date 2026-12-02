@@ -54,6 +54,9 @@ class Problem:
         PAID_GEAR_IN_EQUIPMENT = "paid_gear_in_equipment"
         #: A MONEY campaign's Equipment that is not on the GM's list.
         NOT_ON_THE_GEAR_LIST = "not_on_the_gear_list"
+        #: Something the campaign removed (`CampaignRules.remove`; Peter,
+        #: 2026-12-02), carried anyway. Reported, never refused on load.
+        REMOVED_FROM_CAMPAIGN = "removed_from_campaign"
 
     kind: "Problem.Kind"
     #: The purchase it is about (its HD ``ID``), or None for the whole build.
@@ -81,6 +84,30 @@ def _purchases(hero):
         yield from getattr(hero, section, None) or []
 
 
+def _removed(doc: dict):
+    """A ``REMOVED_FROM_CAMPAIGN`` problem for everything in ``doc`` the
+    active campaign removed, named by the nearest purchase that carries it
+    (a modifier or adder has no id of its own)."""
+    from kirby_cost.builder.edits import _NESTED, purchases
+    from kirby_cost.core.context import EngineContext
+
+    rules = EngineContext.campaign_rules()
+    if rules is None or not rules.removed():
+        return
+
+    def walk(obj, owner):
+        here = str(obj["id"]) if obj.get("id") is not None else owner
+        if rules.is_removed(obj.get("xmlid")):
+            yield Problem(Problem.Kind.REMOVED_FROM_CAMPAIGN, here, obj["xmlid"],
+                          f"{obj['xmlid']} is removed from this campaign")
+        for key in _NESTED:
+            for child in obj.get(key) or []:
+                yield from walk(child, here)
+
+    for _, obj in purchases(doc):
+        yield from walk(obj, None)
+
+
 def judge(doc: dict, *, limits: tuple, template_provider, gear: Gear) -> BuildVerdict:
     """Cost ``doc`` (a curated build doc) and report every problem with it.
 
@@ -95,7 +122,7 @@ def judge(doc: dict, *, limits: tuple, template_provider, gear: Gear) -> BuildVe
     from kirby_cost.validation import verify
 
     hero = build_from_json(doc)
-    problems: list[Problem] = []
+    problems: list[Problem] = list(_removed(doc))
     for obj in _purchases(hero):
         for finding in verify(obj):
             problems.append(Problem(

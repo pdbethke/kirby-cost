@@ -17,7 +17,11 @@ section is money gear, Powers is points gear. So:
 * MONEY: every top-level Equipment purchase must equal an item on the list
   structurally, or it is ``NOT_ON_THE_GEAR_LIST``. A Multipower is one
   purchase, equal only with its slots (Peter, 2026-12-02: "gm's list should
-  not be constrained", so the list may hold one).
+  not be constrained", so the list may hold one). A VPP matches on the
+  pool alone (pool, control, its own adders and modifiers): what it holds
+  changes in play ("vpp lists yes"). Every power may be listed; a GM who
+  does not want one removes it from the campaign (`CampaignRules.remove`,
+  Peter 2026-12-02), and a list naming it is then refused when bought.
 
 NO DEFAULTS: both fields of `Gear` are required, a points campaign states
 an empty list, and kirby-cost never imports a list (the caller passes it).
@@ -28,7 +32,12 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Iterator
 
-from kirby_cost.builder.purchases import SPLIT_DEFENCES, Kind, MultipowerPurchase, Purchase
+from kirby_cost.builder.purchases import (
+    SPLIT_DEFENCES, Kind, MultipowerPurchase, Purchase, VariablePowerPoolPurchase,
+)
+
+#: A list item that is a framework.
+_FRAMEWORK_ITEMS = (MultipowerPurchase, VariablePowerPoolPurchase)
 
 
 class GearEconomy(Enum):
@@ -44,7 +53,7 @@ class Gear:
     purchases, a Multipower among them if the GM likes."""
 
     economy: GearEconomy
-    items: tuple[Purchase | MultipowerPurchase, ...]
+    items: tuple[Purchase | MultipowerPurchase | VariablePowerPoolPurchase, ...]
 
     def __post_init__(self) -> None:
         if not isinstance(self.economy, GearEconomy):
@@ -58,10 +67,10 @@ class Gear:
                 "a points campaign has no gear list: its weapons and armor are "
                 "Powers bought with points (6E2 p.200)")
         for item in self.items:
-            if not isinstance(item, (Purchase, MultipowerPurchase)):
-                raise ValueError(f"not a Purchase or MultipowerPurchase: {item!r}")
+            if not isinstance(item, (Purchase, *_FRAMEWORK_ITEMS)):
+                raise ValueError(f"not a Purchase or a framework purchase: {item!r}")
             if item.kind is not Kind.EQUIPMENT:
-                what = getattr(item, "xmlid", "MULTIPOWER")
+                what = getattr(item, "xmlid", type(item).__name__)
                 raise ValueError(
                     f"{what} ({item.name!r}) is a {item.kind.name} purchase; "
                     f"a gear list holds Equipment only")
@@ -175,11 +184,14 @@ def _shape(obj) -> tuple:
 def _fingerprint(obj, hero) -> tuple:
     """A top-level purchase's shape plus its engine-computed costs: a doc
     that rewrites a cost (BASECOST on a modifier, a level cost) is not the
-    listed item, whatever its structure. A framework's slots are part of
-    it, each with whether it is fixed (it prices the slot)."""
+    listed item, whatever its structure. A Multipower's slots are part of
+    it, each with whether it is fixed (it prices the slot); a VPP's
+    contents are not (they change in play)."""
+    from kirby_cost.objects.frameworks import is_vpp
+
+    held = () if is_vpp(obj) else _slots(obj, hero)
     return (_shape(obj), float(obj.active_cost), float(obj.real_cost),
-            _multiset((getattr(s, "ultra", None), _fingerprint(s, hero))
-                      for s in _slots(obj, hero)))
+            _multiset((getattr(s, "ultra", None), _fingerprint(s, hero)) for s in held))
 
 
 def _listed_shapes(doc: dict, gear: Gear, *, template_provider) -> set[tuple]:
@@ -187,7 +199,7 @@ def _listed_shapes(doc: dict, gear: Gear, *, template_provider) -> set[tuple]:
     template and loaded by the same loader as the build being judged."""
     from kirby_cost.builder.edits import apply
     from kirby_cost.builder.new import Template, new_build
-    from kirby_cost.builder.purchases import buy, buy_multipower
+    from kirby_cost.builder.purchases import buy, buy_multipower, buy_variable_power_pool
     from kirby_cost.io.build_json import build_from_json
 
     template = Template(doc["template"])
@@ -195,9 +207,12 @@ def _listed_shapes(doc: dict, gear: Gear, *, template_provider) -> set[tuple]:
     scratch = new_build(template, template_provider=template_provider, name="gear list",
                         base_points=0, disad_points=0, experience=0)
     for item in gear.items:
-        edits = (buy_multipower(scratch, item, template=chain)
-                 if isinstance(item, MultipowerPurchase)
-                 else [buy(scratch, item, template=chain)])
+        if isinstance(item, MultipowerPurchase):
+            edits = buy_multipower(scratch, item, template=chain)
+        elif isinstance(item, VariablePowerPoolPurchase):
+            edits = buy_variable_power_pool(scratch, item, template=chain)
+        else:
+            edits = [buy(scratch, item, template=chain)]
         scratch = apply(scratch, edits)
     listed_hero = build_from_json(scratch)
     return {_fingerprint(obj, listed_hero) for obj in _top_level_equipment(listed_hero)}
