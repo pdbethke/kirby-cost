@@ -30,8 +30,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+from typing import TYPE_CHECKING
 
 from kirby_cost.io.build_json import build_from_json
+
+if TYPE_CHECKING:
+    from kirby_cost.builder.gear import Gear
 
 
 @dataclass(frozen=True)
@@ -77,7 +81,7 @@ def _purchases(hero):
         yield from getattr(hero, section, None) or []
 
 
-def judge(doc: dict, *, limits: tuple, template_provider, gear) -> BuildVerdict:
+def judge(doc: dict, *, limits: tuple, template_provider, gear: Gear) -> BuildVerdict:
     """Cost ``doc`` (a curated build doc) and report every problem with it.
 
     ``limits`` are the power level's ceilings (`Limit`; ``()`` for none) and
@@ -104,8 +108,13 @@ def judge(doc: dict, *, limits: tuple, template_provider, gear) -> BuildVerdict:
             Problem.Kind.OVER_POINTS, None, None,
             f"spends {total:g} points of {hero.spendable_points:g}: "
             f"{-unspent:g} over (6E1 p.30)"))
-    problems.extend(_gear.problems(hero, doc, gear, template_provider=template_provider))
-    problems.extend(measure_all(hero, doc, limits,
+    gear_problems, m_hero, m_doc = _gear.check(hero, doc, gear,
+                                               template_provider=template_provider)
+    problems.extend(gear_problems)
+    # In a money campaign the GM's list limits listed gear, not the power
+    # level (6E2 p.200): the limits measure the build without it. Points
+    # totals above stay the whole build's.
+    problems.extend(measure_all(m_hero, m_doc, limits,
                                 template_provider=template_provider))
     return BuildVerdict(total_points=total, points_unspent=unspent,
                         problems=tuple(problems))

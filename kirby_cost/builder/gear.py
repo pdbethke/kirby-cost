@@ -189,9 +189,30 @@ def listed(hero, doc: dict, gear: Gear, *, template_provider) -> tuple[set[str],
     return on, off
 
 
-def problems(hero, doc: dict, gear: Gear, *, template_provider) -> list:
-    """The gear problems on ``hero`` (loaded from ``doc``) under ``gear``."""
+def without(doc: dict, hd_ids: set[str]) -> dict:
+    """A copy of ``doc`` with those Equipment purchases (and any slot or
+    child of one) taken out: what the power limits measure in a money
+    campaign, whose listed gear the GM's list limits instead (6E2 p.200;
+    Peter, 2026-12-01)."""
+    import copy
+
+    gone = set(hd_ids)
+    kept = []
+    for entry in doc["equipment"]:
+        if str(entry["id"]) in gone or str(entry.get("parent")) in gone:
+            gone.add(str(entry["id"]))
+            continue
+        kept.append(copy.deepcopy(entry))
+    return {**copy.deepcopy(doc), "equipment": kept}
+
+
+def check(hero, doc: dict, gear: Gear, *, template_provider) -> tuple[list, object, dict]:
+    """The gear problems on ``hero`` (loaded from ``doc``) under ``gear``,
+    and the hero and doc the power limits measure: the build as it is under
+    POINTS; under MONEY, the build without its listed gear (the GM's list
+    limits that, 6E2 p.200)."""
     from kirby_cost.builder.verdict import Problem
+    from kirby_cost.io.build_json import build_from_json
 
     if not isinstance(gear, Gear):
         raise ValueError(f"gear must be a Gear, not {gear!r}")
@@ -200,8 +221,13 @@ def problems(hero, doc: dict, gear: Gear, *, template_provider) -> list:
             Problem.Kind.PAID_GEAR_IN_EQUIPMENT, str(obj.id), None,
             f"{_name(obj)} is a weapon or armor in Equipment; in a points campaign "
             f"it is a Power bought with points (6E2 p.200)")
-            for obj in _top_level_equipment(hero) if _is_weapon_or_armor(obj, hero)]
-    return listed(hero, doc, gear, template_provider=template_provider)[1]
+            for obj in _top_level_equipment(hero) if _is_weapon_or_armor(obj, hero)
+        ], hero, doc
+    on, off = listed(hero, doc, gear, template_provider=template_provider)
+    if not on:
+        return off, hero, doc
+    rest = without(doc, on)
+    return off, build_from_json(rest), rest
 
 
-__all__ = ["Gear", "GearEconomy", "listed", "problems"]
+__all__ = ["Gear", "GearEconomy", "check", "listed", "without"]

@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 
 from kirby_cost.builder import (
-    AliasedPick, DefensePurchase, Gear, GearEconomy, Kind, Pick, Problem, Purchase, Template,
+    AliasedPick, DefensePurchase, Gear, GearEconomy, Kind, Limit, Pick, Problem, Purchase, Template,
     apply, buy, judge, new_build,
 )
 from kirby_cost.io.build_json import build_from_json, to_build_json
@@ -213,3 +213,52 @@ def test_points_framework_of_weapons_in_equipment(provider, heroic):
     doc = {**doc, "equipment": [mp, *({**e, "parent": "901"} for e in doc["equipment"])]}
     (problem,) = judge(doc, limits=(), template_provider=provider, gear=POINTS).problems
     assert (problem.kind, problem.hd_id) == (Problem.Kind.PAID_GEAR_IN_EQUIPMENT, "901")
+
+
+# ── MONEY: the list limits listed gear, not the power level ───────────────
+
+def _rifle(kind=Kind.EQUIPMENT, name="test rifle"):
+    """RKA 2d6: 6 Damage Classes (6E1 p.98)."""
+    return Purchase(kind, "RKA", 2, name, None, (),
+                    (Pick("FOCUS", 0, "OAF"), Pick("REALWEAPON", 0, None)), "PD")
+
+
+DC3 = Limit(Limit.Kind.DAMAGE_CLASSES, 3, None, (), False, ())
+
+
+def _kinds(doc, provider, gear, limits=(DC3,)):
+    return {(p.kind, p.hd_id)
+            for p in judge(doc, limits=limits, template_provider=provider, gear=gear).problems}
+
+
+def test_money_listed_gun_is_exempt(provider, heroic):
+    doc = _doc(provider, heroic, _rifle())
+    assert _kinds(doc, provider, _money(_rifle())) == set()
+
+
+def test_money_offlist_gun_reports_both(provider, heroic):
+    doc = _doc(provider, heroic, _rifle())
+    gun = _equipment_id(doc, "test rifle")
+    assert _kinds(doc, provider, _money(_sword())) == {
+        (Problem.Kind.NOT_ON_THE_GEAR_LIST, gun), (Problem.Kind.OVER_LIMIT, gun)}
+
+
+def test_money_same_gun_in_powers_is_limited(provider, heroic):
+    doc = _doc(provider, heroic, _rifle(kind=Kind.POWER))
+    (kind,) = {k for k, _ in _kinds(doc, provider, _money(_rifle()))}
+    assert kind is Problem.Kind.OVER_LIMIT
+
+
+def test_points_equipment_gun_is_still_limited(provider, heroic):
+    doc = _doc(provider, heroic, _rifle())
+    gun = _equipment_id(doc, "test rifle")
+    assert _kinds(doc, provider, POINTS) == {
+        (Problem.Kind.PAID_GEAR_IN_EQUIPMENT, gun), (Problem.Kind.OVER_LIMIT, gun)}
+
+
+def test_exemption_leaves_totals_alone(provider, heroic):
+    doc = _doc(provider, heroic, _rifle(), _rifle(kind=Kind.POWER, name="built-in rifle"))
+    limited = judge(doc, limits=(DC3,), template_provider=provider, gear=_money(_rifle()))
+    free = judge(doc, limits=(), template_provider=provider, gear=_money(_rifle()))
+    assert (limited.total_points, limited.points_unspent) == (free.total_points,
+                                                               free.points_unspent)
