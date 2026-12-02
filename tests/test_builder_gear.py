@@ -315,3 +315,68 @@ def test_without_removes_a_grandchild_listed_before_its_parent():
     doc = {"equipment": [{"id": "3", "parent": "2"}, {"id": "2", "parent": "1"},
                          {"id": "1"}, {"id": "4"}]}
     assert without(doc, {"1"})["equipment"] == [{"id": "4"}]
+
+
+# ── MONEY: a framework on the list (Peter, 2026-12-02: "gm's list should
+#    not be constrained") ──────────────────────────────────────────────────
+
+from kirby_cost.builder import MultipowerPurchase, Slot, buy_multipower  # noqa: E402
+
+
+def _arms(sword_fixed=True, rifle=None):
+    return MultipowerPurchase(Kind.EQUIPMENT, "test arms", 30, (), (
+        Slot(_sword(), fixed=sword_fixed), Slot(rifle or _rifle(), fixed=True)))
+
+
+def _with_arms(provider, heroic, arms):
+    doc = _doc(provider, heroic)
+    return apply(doc, buy_multipower(doc, arms, template=heroic))
+
+
+def test_gear_holds_a_multipower():
+    assert Gear(GearEconomy.MONEY, (_arms(),)).items == (_arms(),)
+
+
+def test_a_power_multipower_is_not_gear():
+    mp = MultipowerPurchase(Kind.POWER, "x", 30, (), (Slot(_sword(kind=Kind.POWER), fixed=True),))
+    with pytest.raises(ValueError, match="POWER"):
+        Gear(GearEconomy.MONEY, (mp,))
+
+
+def test_money_listed_multipower_is_fine(provider, heroic):
+    doc = _with_arms(provider, heroic, _arms())
+    assert _gear_problems(doc, provider, _money(_arms())) == ()
+
+
+def test_money_listed_multipower_is_exempt(provider, heroic):
+    doc = _with_arms(provider, heroic, _arms())
+    assert _kinds(doc, provider, _money(_arms())) == set()
+
+
+def test_money_multipower_with_another_slot_is_not_listed(provider, heroic):
+    big = Purchase(Kind.EQUIPMENT, "RKA", 3, "test rifle", None, (),
+                   (Pick("FOCUS", 0, "OAF"), Pick("REALWEAPON", 0, None)), "PD")
+    doc = _with_arms(provider, heroic, _arms(rifle=big))
+    (problem,) = _gear_problems(doc, provider, _money(_arms()))
+    assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
+    assert problem.hd_id == doc["equipment"][0]["id"]
+
+
+def test_money_variable_slot_is_not_the_fixed_one(provider, heroic):
+    doc = _with_arms(provider, heroic, _arms(sword_fixed=False))
+    (problem,) = _gear_problems(doc, provider, _money(_arms()))
+    assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
+
+
+def test_money_multipower_round_trips_through_hdc(provider, heroic, tmp_path):
+    doc = _with_arms(provider, heroic, _arms())
+    path = tmp_path / "armed.hdc"
+    write_hdc(build_from_json(doc), path)
+    reloaded = to_build_json(HDCLoader().load_file(str(path)))
+    assert _gear_problems(reloaded, provider, _money(_arms())) == ()
+
+
+def test_money_listed_slot_alone_does_not_list_the_multipower(provider, heroic):
+    doc = _with_arms(provider, heroic, _arms())
+    (problem,) = _gear_problems(doc, provider, _money(_sword(), _rifle()))
+    assert problem.hd_id == doc["equipment"][0]["id"]
