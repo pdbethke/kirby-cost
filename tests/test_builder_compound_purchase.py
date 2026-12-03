@@ -1,7 +1,7 @@
 """A Compound Power bought by the builder (6E1 p.121: a power built from two
 or more powers). It is no template entry (HD builds it in code), so the
-builder writes what HD's own file holds: a COMPOUNDPOWER object, each part
-naming it as ``parent``. A GM's gear list may hold one (Peter, 2026-12-02:
+builder writes what HD's own file holds: a COMPOUNDPOWER object with its parts
+nested inside it (the build doc's ``sub_powers``). A GM's gear list may hold one (Peter, 2026-12-02:
 "gm's list should not be constrained"); it matches whole, as a Multipower does.
 """
 from __future__ import annotations
@@ -51,8 +51,11 @@ def test_compound_round_trips(provider, heroic):
     (top,) = hero.equipment
     assert isinstance(top, CompoundPower)
     assert [p.xmlid for p in top.powers] == ["HKA", "STRETCHING"]
-    assert float(top.real_cost) == sum(float(p.real_cost) for p in top.powers)
-    assert float(top.real_cost) > 0
+    # Pinned literal, computed once from the engine on the Heroic template
+    # (2026-12-03): HKA 1 level = 15, STRETCHING 2 levels = 2, no modifiers.
+    # Independent of CompoundPower's own summing.
+    assert [float(p.real_cost) for p in top.powers] == [15.0, 2.0]
+    assert float(top.real_cost) == 17.0
 
 
 def test_compound_refuses_one_part():
