@@ -445,6 +445,47 @@ def buy_multipower(doc: dict, purchase: MultipowerPurchase, *, template) -> list
 
 
 @dataclass(frozen=True)
+class CompoundPurchase:
+    """A Compound Power: two or more powers bought as one (6E1 p.121). It is
+    no template entry (HD builds it in code), so the builder writes what HD's
+    own file holds: a COMPOUNDPOWER object (BASECOST 0, as the authored
+    fixtures carry it) with each part nested inside it. The build doc nests
+    them as ``sub_powers`` (a flat ``parent`` reads back as separate
+    purchases; only a framework's slots are linked that way). Its cost is the parts' costs, priced by the
+    engine. A GM's gear list may hold one (Peter, 2026-12-02: "gm's list
+    should not be constrained")."""
+
+    kind: Kind
+    name: str
+    parts: tuple[Purchase, ...]
+
+    def __post_init__(self) -> None:
+        _framework_checks("Compound Power", self.kind, (), self.parts, "parts")
+        if len(self.parts) < 2:
+            raise ValueError("a Compound Power is two or more powers (6E1 p.121), "
+                             f"not {len(self.parts)}")
+        for part in self.parts:
+            if not isinstance(part, Purchase):
+                raise ValueError(f"not a Purchase: {part!r}")
+            if part.kind is not self.kind:
+                raise ValueError(
+                    f"{part.xmlid} ({part.name!r}) is a {part.kind.name} purchase "
+                    f"in a {self.kind.name} Compound Power")
+
+
+def buy_compound(doc: dict, purchase: CompoundPurchase, *, template) -> list[Add]:
+    """The one `Add` that buys ``purchase`` into ``doc``'s build: the
+    COMPOUNDPOWER carrying its parts, in order, as ``sub_powers``. A list,
+    like `buy_multipower`'s, so callers apply every purchase alike."""
+    _not_removed("COMPOUNDPOWER", "COMPOUNDPOWER")
+    mint = _IdMint(doc)
+    compound: Obj = {"id": mint(), "xmlid": "COMPOUNDPOWER", "name": purchase.name,
+                     "base_cost": 0.0}
+    parts = [element(part, template=template, mint=mint) for part in purchase.parts]
+    return [Add(purchase.kind.build_section, {**compound, "sub_powers": parts})]
+
+
+@dataclass(frozen=True)
 class VariablePowerPoolPurchase:
     """A Variable Power Pool: its pool, its control (HD's CONTROLCOST
     levels, priced 1 point per 2), the modifiers on the pool, and what it
@@ -494,6 +535,6 @@ def buy_variable_power_pool(doc: dict, purchase: VariablePowerPoolPurchase, *,
                                    "parent": pool["id"]}))
     return edits
 
-__all__ = ["AliasedPick", "Kind", "MultipowerPurchase", "NestedPick", "NotInTemplate", "RemovedFromCampaign", "Pick", "Purchase",
-           "Slot", "VariablePowerPoolPurchase", "buy", "buy_multipower",
+__all__ = ["AliasedPick", "CompoundPurchase", "Kind", "MultipowerPurchase", "NestedPick", "NotInTemplate", "RemovedFromCampaign", "Pick", "Purchase",
+           "Slot", "VariablePowerPoolPurchase", "buy", "buy_compound", "buy_multipower",
            "buy_variable_power_pool", "element"]

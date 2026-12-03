@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0 — 2026-12-03
+
+### Added — the builder buys a Compound Power; a GM's list may hold one
+- **`buy_compound(doc, CompoundPurchase(kind, name, parts), template=...)`**: a COMPOUNDPOWER (BASECOST 0, as the authored fixtures carry it) with each part nested in the build doc's `sub_powers`, which `load_build` reads back as `CompoundPower` holding its parts in order. Its cost is the parts' costs, priced by the engine (6E1 p.121).
+- **`CompoundPurchase` refuses**, with a `ValueError` naming it: fewer than two parts, a part of another kind than the Compound's, a kind other than POWER or EQUIPMENT.
+- `Gear.items` takes a `CompoundPurchase`, matched whole: its parts' xmlids, levels, adders and modifiers are part of the fingerprint.
+
 ## 0.12.0 — 2026-12-02
 
 ### Added — nested adder picks; the template keeps its sub-adders
