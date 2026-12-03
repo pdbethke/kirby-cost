@@ -93,6 +93,36 @@ class AliasedPick(Pick):
 
 
 @dataclass(frozen=True)
+class NestedPick(Pick):
+    """An adder that is a GROUP and is bought through its children: a
+    specific Weapon Familiarity is HANDGUNS under the SMALLARMS group
+    (6E1 p.96). Same shape as `AliasedPick`: a subclass with a required
+    field, so plain `Pick` gains no optional one. Each child is checked
+    against the group's own sub-adders in the template. As HD writes a lone
+    specific weapon kind, the group adder is left unselected and the child
+    is the one selected.
+
+    Refused when made (ValueError naming the group): no children, which
+    would write a group that buys nothing, and a child named twice. Both
+    are refused from the start so that refusing them is never a breaking
+    change later."""
+
+    picks: tuple[Pick, ...]
+
+    def __post_init__(self) -> None:
+        if not self.picks:
+            raise ValueError(
+                f"the group adder {self.xmlid} picks no children: a NestedPick "
+                f"is bought through at least one of its sub-adders")
+        seen: set[str] = set()
+        for child in self.picks:
+            if child.xmlid in seen:
+                raise ValueError(
+                    f"the group adder {self.xmlid} picks {child.xmlid} twice")
+            seen.add(child.xmlid)
+
+
+@dataclass(frozen=True)
 class Purchase:
     """One thing bought, by XMLID."""
 
@@ -232,7 +262,29 @@ def _adder(owner: str, pick: Pick, entry: Any) -> Obj:
         adder["base_cost"] = entry.options[pick.option].base_cost
     if getattr(entry, "required", False):
         adder["required"] = True
+    if isinstance(pick, NestedPick):
+        adder["adders"] = [_child(owner, pick.xmlid, child, entry) for child in pick.picks]
+        adder["selected"] = False
+    else:
+        # A template adder is a CHOICE in HD, counted only when selected
+        # (every HD-saved adder states SELECTED="YES"). Stating it is the
+        # purchase's choice, not a cost.
+        adder["selected"] = True
     return adder
+
+
+def _child(owner: str, parent: str, child: Pick, parent_entry: Any) -> Obj:
+    """A nested adder under ``parent``, checked against the parent's own
+    sub-adders; HD states its price (BASECOST) and selects it."""
+    offered = getattr(parent_entry, "adders", None) or {}
+    if child.xmlid not in offered:
+        raise NotInTemplate(
+            f"{owner}: the adder {parent} has no sub-adder {child.xmlid!r} "
+            f"(it has {sorted(offered)})")
+    _not_removed(owner, child.xmlid)
+    sub = _adder(f"{owner}: {parent}", child, offered[child.xmlid])
+    sub.setdefault("base_cost", offered[child.xmlid].base_cost)
+    return sub
 
 
 def _required_adders(purchase: Purchase, offered: dict) -> None:
@@ -291,12 +343,7 @@ def element(purchase: Purchase, *, template, mint) -> Obj:
             raise NotInTemplate(
                 f"{purchase.xmlid}: the template gives it no adder {pick.xmlid!r}")
         _not_removed(purchase.xmlid, pick.xmlid)
-        adder = _adder(purchase.xmlid, pick, offered[pick.xmlid])
-        # A template adder is a CHOICE in HD, counted only when selected
-        # (every HD-saved adder states SELECTED="YES"). Stating it is the
-        # purchase's choice, not a cost.
-        adder["selected"] = True
-        adders.append(adder)
+        adders.append(_adder(purchase.xmlid, pick, offered[pick.xmlid]))
     modifiers: list[Obj] = []
     for pick in purchase.modifiers:
         mod = template.get_template_data(pick.xmlid, "modifiers")
@@ -447,6 +494,6 @@ def buy_variable_power_pool(doc: dict, purchase: VariablePowerPoolPurchase, *,
                                    "parent": pool["id"]}))
     return edits
 
-__all__ = ["AliasedPick", "Kind", "MultipowerPurchase", "NotInTemplate", "RemovedFromCampaign", "Pick", "Purchase",
+__all__ = ["AliasedPick", "Kind", "MultipowerPurchase", "NestedPick", "NotInTemplate", "RemovedFromCampaign", "Pick", "Purchase",
            "Slot", "VariablePowerPoolPurchase", "buy", "buy_multipower",
            "buy_variable_power_pool", "element"]

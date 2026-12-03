@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.0 — 2026-12-02
+
+### Added — nested adder picks; the template keeps its sub-adders
+- **`AdderTemplate.adders`**: the sub-adders an adder offers, by XMLID (recursive). A Weapon Familiarity group (Small Arms) holds its kinds (Handguns).
+- **`NestedPick(Pick)`** (`kirby_cost.builder`): a pick with its own `picks`. The builder checks each child against its parent's sub-adders (`NotInTemplate` otherwise) and writes what HD writes for a lone kind: the group unselected, the child selected (6E1 p.96).
+- **`NestedPick` refuses, when made, a group with no children and a child named twice** (`ValueError` naming the group). An empty group would write an unselected group that buys nothing; refusing both from the first release means refusing them is never a breaking change later.
+
+### Added — what a character's Weapon Familiarity covers
+- **`kirby_cost.engine.familiarity.weapon_familiarities(hero, wf_template)`**: every WF adder XMLID the character is familiar with: each selected adder on each `WEAPON_FAMILIARITY` skill, every kind under a selected group, and the four free kinds. "Selected" is read per adder, walking nested adders.
+- **`wf_xmlids(wf_template)`**: every adder XMLID in the tree, for callers that refuse a name the template lacks.
+- **`FREE_KINDS`**: `CLUBS`, `FISTLOADS`, `UNARMEDCOMBAT`, `ROCKS`, which every character has for free (6E1 p.96).
+
 ## 0.11.0 — 2026-12-02
 
 ### Added — a GM removes a power from the campaign (`CampaignRules.remove`)
