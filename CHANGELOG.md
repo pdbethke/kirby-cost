@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.1 — 2026-12-05
+
+### Added — `GenericObject.is_ranged`: does the power reach past touch
+- **`is_ranged`** is HD's own test, `range_value != 0` (Ranged.java:127): True for a ranged power, a Line Of Sight one (-1) and a No Range power bought with Ranged (+1/2) (6E1 p.132, 344); False for touch. A Ranged Aid (6E1 p.169) or Healing (6E1 p.233) is now answerable in one call: 2d6 Ranged Aid reaches 120m, 2d6 Ranged Healing 200m, both the Java oracle's echo.
+- **Read `is_ranged` / `range_value`, not `range`, for reach.** `range` is the template's word for whether a power is ranged BY DEFAULT (HD `getRange`) and stays "No" on a Ranged Aid, as HD reports it. Unchanged, so no cost or oracle value moves.
+- The builder's reachable-DC walk now calls `is_ranged` instead of restating the test.
+
 ## 0.13.0 — 2026-12-03
 
 ### Added — the builder buys a Compound Power; a GM's list may hold one

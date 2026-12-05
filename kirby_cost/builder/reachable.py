@@ -167,7 +167,7 @@ def _primary_strength(hero) -> float:
 
 
 def _is_ranged(obj) -> bool:
-    return (getattr(obj, "range_value", 0) or 0) != 0 and not _is_mental(obj)
+    return obj.is_ranged and not _is_mental(obj)
 
 
 def _is_mental(obj) -> bool:

@@ -213,7 +213,9 @@ class GenericObject(CostMixin, ModifierMixin, XMLAttrsMixin,
         self._does_knockback: bool = False
         self.display_active_cost: bool = False
         
-        # Range, target, duration
+        # Range, target, duration. `range` is the template's word, whether the
+        # power is ranged BY DEFAULT (HD getRange); the reach with modifiers
+        # applied is `range_value` / `is_ranged`.
         self.range: str = ""
         self.target: str = "N/A"
         self._duration: str = ""
@@ -1309,6 +1311,20 @@ class GenericObject(CostMixin, ModifierMixin, XMLAttrsMixin,
                 return imr
             return cost_metres(round_half_down)
         return 0
+
+    @property
+    def is_ranged(self) -> bool:
+        """Whether the power reaches past touch, its modifiers applied.
+
+        HD's own test, `getRangeValue() != 0` (Ranged.java:127, which refuses
+        Ranged on a power "already Ranged"; HTMLWriter.java:4269). Line Of
+        Sight (-1) reaches. Ask THIS, not `range`: `range` is the template's
+        word for whether the power is ranged by DEFAULT (HD `getRange`), so a
+        No Range power bought with Ranged (+1/2) still says "No" there.
+        6E1 p.132: Ranged (+1/2) gives a No Range power Standard Range; Aid
+        (6E1 p.169) and Healing (6E1 p.233) are such powers.
+        """
+        return self.range_value != 0
 
     @property
     def document_xmlid(self) -> str:
