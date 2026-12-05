@@ -7,6 +7,9 @@
 - **Read `is_ranged` / `range_value`, not `range`, for reach.** `range` is the template's word for whether a power is ranged BY DEFAULT (HD `getRange`) and stays "No" on a Ranged Aid, as HD reports it. Unchanged, so no cost or oracle value moves.
 - The builder's reachable-DC walk now calls `is_ranged` instead of restating the test.
 
+### Changed — tests: the template comes only from `KIRBY_COST_HDT`
+- `tests/conftest.py` no longer falls back to an untracked `HERODesignerSource/template/Main6E.hdt` in the checkout when `KIRBY_COST_HDT` is unset. Set the variable (environment or `.env.test`); unset, the template-bound tests skip naming it. The library itself never had the fallback.
+
 ## 0.13.0 — 2026-12-03
 
 ### Added — the builder buys a Compound Power; a GM's list may hold one

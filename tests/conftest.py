@@ -6,10 +6,10 @@ with specific attributes, avoiding the need to parse XML for unit tests.
 
 Also points the suite at a template. kirby-cost ships none, so anything that
 loads a character needs a ``.hdt`` from a HERO Designer installation:
-``KIRBY_COST_HDT`` if the environment sets one, otherwise a developer's own
-copy under ``HERODesignerSource/`` (untracked, and not part of the package).
+``KIRBY_COST_HDT``, from the environment or ``.env.test``, and nothing else
+(no fallback to a copy in the checkout).
 
-Where neither exists — CI is the case that matters, since no Hero Games data
+Where it is unset — CI is the case that matters, since no Hero Games data
 may ship — the tests that need one SKIP rather than fail. They are not broken
 there, they are unrunnable: the licensed input they cost against is absent by
 design. Failing instead would paint 44 red marks on every CI run and drown the
@@ -90,13 +90,10 @@ def _load_env_file(path: Path) -> "list[str]":
 LOADED_FROM_ENV_FILE = _load_env_file(_ENV_FILE)
 
 
-_LOCAL_HDT = (
-    Path(__file__).resolve().parent.parent
-    / "HERODesignerSource" / "template" / "Main6E.hdt"
-)
-
-if not os.environ.get("KIRBY_COST_HDT") and _LOCAL_HDT.is_file():
-    os.environ["KIRBY_COST_HDT"] = str(_LOCAL_HDT)
+# The template comes ONLY from KIRBY_COST_HDT (the environment, or .env.test).
+# There is no fallback to a folder in the checkout: one made "variable unset"
+# mean "template configured" on any machine holding HERODesignerSource/, so a
+# no-template run could not be had there (removed 2026-12-05, no defaults).
 
 #: True when the suite has a template to cost against. Read once, at import,
 #: so a test that clears the variable mid-run cannot turn real failures green.
