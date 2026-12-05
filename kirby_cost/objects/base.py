@@ -1322,7 +1322,7 @@ class GenericObject(CostMixin, ModifierMixin, XMLAttrsMixin,
         word for whether the power is ranged by DEFAULT (HD `getRange`), so a
         No Range power bought with Ranged (+1/2) still says "No" there.
         6E1 p.132: Ranged (+1/2) gives a No Range power Standard Range; Aid
-        (6E1 p.169) and Healing (6E1 p.233) are such powers.
+        (6E1 p.169) and Healing (6E1 p.234) are such powers.
         """
         return self.range_value != 0
 

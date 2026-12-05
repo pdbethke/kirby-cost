@@ -1,6 +1,6 @@
 """A Ranged Aid or Healing reaches; the template's RANGE word does not say so.
 
-Aid (6E1 p.169) and Healing (6E1 p.233) are No Range powers. The Ranged (+1/2)
+Aid (6E1 p.169) and Healing (6E1 p.234) are No Range powers. The Ranged (+1/2)
 Advantage (6E1 p.344) gives a No Range power Standard Range, ten metres per
 Base Point (6E1 p.131-132).
 
