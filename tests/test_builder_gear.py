@@ -3,9 +3,9 @@ check"; plan 2026-12-02-judge-gear).
 
 Whether gear is paid for with Character Points or with money is a campaign
 setting (Peter, 2026-12-01). In a points campaign a weapon or armor is a
-Power bought with points (6E2 p.200), so one in the Equipment section is
+Power bought with points (6E2 p.198), so one in the Equipment section is
 riding free. In a money campaign every Equipment purchase must be one of
-the GM's list, and the list, not the power level, limits it (6E2 p.200).
+the GM's list, and the list, not the power level, limits it (6E2 p.198).
 """
 from __future__ import annotations
 
@@ -91,7 +91,7 @@ def test_points_weapon_in_equipment(provider, heroic):
     (problem,) = judge(doc, limits=(), template_provider=provider, gear=POINTS).problems
     assert problem.kind is Problem.Kind.PAID_GEAR_IN_EQUIPMENT
     assert problem.hd_id == _equipment_id(doc, "test sword")
-    assert "6E2 p.200" in problem.detail
+    assert "6E2 p.198" in problem.detail
 
 
 def test_points_armor_in_equipment(provider, heroic):
@@ -143,7 +143,7 @@ def test_money_changed_copy_does_not(provider, heroic):
     (problem,) = _gear_problems(doc, provider, _money(_sword()))
     assert problem.kind is Problem.Kind.NOT_ON_THE_GEAR_LIST
     assert problem.hd_id == _equipment_id(doc, "test sword")
-    assert "6E2 p.200" in problem.detail
+    assert "6E2 p.198" in problem.detail
 
 
 def test_money_option_alias_counts(provider, heroic):
@@ -218,7 +218,7 @@ def test_points_framework_of_weapons_in_equipment(provider, heroic):
 # ── MONEY: the list limits listed gear, not the power level ───────────────
 
 def _rifle(kind=Kind.EQUIPMENT, name="test rifle"):
-    """RKA 2d6: 6 Damage Classes (6E1 p.98)."""
+    """RKA 2d6: 6 Damage Classes (6E2 p.97)."""
     return Purchase(kind, "RKA", 2, name, None, (),
                     (Pick("FOCUS", 0, "OAF"), Pick("REALWEAPON", 0, None)), "PD")
 

@@ -21,7 +21,7 @@ class CostResult:
     base_points: int
     disad_points: int
     experience: int
-    #: The 6E pool (6E1 p.30, p.269): Total Points, which include the
+    #: The 6E pool (6E1 p.28, p.267): Total Points, which include the
     #: Matching Complications, less any the build falls short of.
     spendable_points: float
     #: What is left of it; negative when the build is over.
@@ -38,7 +38,7 @@ def extract_costs(hero: LoadedHero) -> CostResult:
     The points left are the build's own 6E figures
     (`LoadedHero.spendable_points` / `points_unspent`), never a sum made
     here: this used to add the whole Complications allowance on top of
-    Total Points, which 6E1 p.269 says already includes it.
+    Total Points, which 6E1 p.267 says already includes it.
     """
     per_object: dict[str, dict[str, float]] = {}
     exact = 0.0

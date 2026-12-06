@@ -366,7 +366,7 @@ class Modifier(GenericObject):
         if self.force_allow:
             return ""
 
-        # Modifier.java:782-806 -- 6E1 p.129: every Power has one of three
+        # Modifier.java:782-806 -- 6E1 p.127: every Power has one of three
         # durations (Instant, Constant, Persistent) and may be made Inherent;
         # a modifier declaring DURATION needs at least that much.
         if self._duration and self._duration.strip():
@@ -391,7 +391,7 @@ class Modifier(GenericObject):
         from kirby_cost.objects.frameworks.vpp import VariablePowerPool
 
         # Modifier.java:826-831 -- Advantages go on the slots, not the pool.
-        # 6E1 p.23 records that 6E removed Elemental Controls outright; the
+        # 6E1 p.21 records that 6E removed Elemental Controls outright; the
         # rule lives on in HD for 5E-era builds, so it is an HD rule now.
         if (isinstance(obj, ElementalControl) and not self.is_limitation
                 and not modifier_parent):

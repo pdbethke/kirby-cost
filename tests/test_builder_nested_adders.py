@@ -2,7 +2,7 @@
 weapon kind (HANDGUNS) under its group adder (SMALLARMS), which the template
 keeps as sub-adders. The builder checks every child against its parent's
 sub-adders and writes what HD writes: the group unselected, the child
-selected (6E1 p.96, a Weapon Familiarity of one kind costs 1 point)."""
+selected (6E1 p.94, a Weapon Familiarity of one kind costs 1 point)."""
 from __future__ import annotations
 
 import pytest
@@ -47,7 +47,7 @@ def test_buys_wf_handguns(provider, heroic):
     doc = _doc(provider)
     hero = build_from_json(apply(doc, [buy(doc, _wf("HANDGUNS"), template=heroic)]))
     (skill,) = [s for s in hero.skills if s.xmlid == "WEAPON_FAMILIARITY"]
-    assert float(skill.real_cost) == 1.0          # one specific weapon kind (6E1 p.96)
+    assert float(skill.real_cost) == 1.0          # one specific weapon kind (6E1 p.94)
 
 
 def test_unknown_child_refused(provider, heroic):

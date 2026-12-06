@@ -172,7 +172,7 @@ def D(kind, n):
 
 def _armoured(provider, pd_levels, ed_levels):
     """An invented build with Resistant Protection split pd/ed, bought as a
-    `DefensePurchase` (6E1 p.277: the split is stated when it is bought).
+    `DefensePurchase` (6E1 p.275: the split is stated when it is bought).
     Until 2026-11-30 `Purchase` could not state it and this wrote the split
     onto the row by hand."""
     from kirby_cost.builder import DefensePurchase
@@ -230,7 +230,7 @@ def test_the_larger_of_hds_two_figures_is_capped(provider):
     assert p.detail == "PD 27; the limit is 26"
 
 
-# -- Damage Classes (6E2 98-100) -------------------------------------------
+# -- Damage Classes (6E2 96-98) -------------------------------------------
 
 def DC(n, counts=BOOK_DAMAGE_ADVANTAGES, doubling=False, adders=()):
     return Limit(Limit.Kind.DAMAGE_CLASSES, n, None, counts, doubling, adders)
@@ -255,7 +255,7 @@ def test_a_killing_die_is_three(provider):
 
 
 def test_a_mental_blast_die_is_two(provider):
-    """6E2 99's table: Mental Blast is 10 Active Points a die, so 2d6 is
+    """6E2 97's table: Mental Blast is 10 Active Points a die, so 2d6 is
     4 DCs."""
     doc = _with(_empty(provider), provider, _power("EGOATTACK", 2))
     (p,) = _over(doc, provider, DC(3))
@@ -263,7 +263,7 @@ def test_a_mental_blast_die_is_two(provider):
 
 
 def test_an_advantage_that_changes_the_damage_counts(provider):
-    """6E2 99: Armor Piercing affects how the victim takes damage, so a
+    """6E2 97: Armor Piercing affects how the victim takes damage, so a
     Blast 8d6 Armor Piercing (50 Active Points) is 10 DCs."""
     doc = _with(_empty(provider), provider,
                 _power("ENERGYBLAST", 8, Pick("ARMORPIERCING", 1, None)))
@@ -273,7 +273,7 @@ def test_an_advantage_that_changes_the_damage_counts(provider):
 
 
 def test_an_advantage_that_does_not_change_the_damage_does_not(provider):
-    """6E2 99: Reduced Endurance does not count. Blast 8d6, ½ END is 50
+    """6E2 97: Reduced Endurance does not count. Blast 8d6, ½ END is 50
     Active Points and still 8 DCs."""
     doc = _with(_empty(provider), provider,
                 _power("ENERGYBLAST", 8, Pick("REDUCEDEND", 0, "HALFEND")))
@@ -282,7 +282,7 @@ def test_an_advantage_that_does_not_change_the_damage_does_not(provider):
 
 
 def test_the_gm_decides_which_advantages_count(provider):
-    """6E2 100: 'the final decision is up to the GM'. A GM who counts no
+    """6E2 98: 'the final decision is up to the GM'. A GM who counts no
     Advantages sees the Armor Piercing Blast as its 8 dice."""
     doc = _with(_empty(provider), provider,
                 _power("ENERGYBLAST", 8, Pick("ARMORPIERCING", 1, None)))
@@ -345,7 +345,7 @@ def test_a_characteristic_bought_as_a_power_is_priced_as_the_engine_prices_it(pr
         DamageAdvantage("PENETRATING", None, None),))) if p.hd_id == str(power.id)]
     # The power is the Advantage on his STR; the attack is the STR with it:
     # STR 60 (12 DCs) + the Penetrating power's own Active Points / 5 is a
-    # 90-Active-Point punch, 18 DCs (6E2 98-100). Plan 1b measures the
+    # 90-Active-Point punch, 18 DCs (6E2 96-98). Plan 1b measures the
     # attack, not the purchase alone.
     assert p.detail == f"Damage Classes {12 + power.active_cost / 5:g}; the limit is 0"
 

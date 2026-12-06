@@ -1,4 +1,4 @@
-"""Which slots of one framework can be on together (6E1 401, 404-405, 410,
+"""Which slots of one framework can be on together (6E1 399, 402-403, 408,
 411, 413). Workshop plan 1b, R15."""
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def ravel():
 
 
 def test_a_multipowers_reserve_is_its_base_cost(powerlad):
-    """6E1 404: the reserve is the points paid for it before Advantages."""
+    """6E1 402: the reserve is the points paid for it before Advantages."""
     assert pool_of(_slot(powerlad, "Rending and Tearing")) == 45
 
 
@@ -43,7 +43,7 @@ def test_a_power_in_no_framework_shares_nothing(ravel):
 
 
 def test_a_fixed_slot_always_takes_its_full_active_points(powerlad):
-    """6E1 404: a Fixed slot is allocated its Active Points, even when used
+    """6E1 402: a Fixed slot is allocated its Active Points, even when used
     at less."""
     (share,) = shares(_slot(powerlad, "Rending and Tearing"), hero=powerlad)
     assert share.points == 45 and share.power is _slot(powerlad, "Rending and Tearing")
@@ -52,13 +52,13 @@ def test_a_fixed_slot_always_takes_its_full_active_points(powerlad):
 def test_two_fixed_slots_that_overfill_the_reserve_are_never_on_together(powerlad):
     (hka,) = shares(_slot(powerlad, "Rending and Tearing"), hero=powerlad)
     (leap,) = shares(_slot(powerlad, "Iron Grasshopper"), hero=powerlad)
-    assert leap.points == 44, "44.5 Active Points: .5 rounds in his favour (6E1 14)"
+    assert leap.points == 44, "44.5 Active Points: .5 rounds in his favour (6E1 12)"
     assert fits([hka]) and fits([leap])
     assert not fits([hka, leap])
 
 
 def test_a_variable_slot_may_take_any_share_up_to_its_active_points(ravel):
-    """6E1 405: a Variable slot can be given fewer points than its Active
+    """6E1 403: a Variable slot can be given fewer points than its Active
     Points, and then holds what those points buy. ARMaments is an HA 9d6."""
     arm = _slot(ravel, '"ARMaments"')
     got = shares(arm, hero=ravel)
@@ -70,14 +70,14 @@ def test_a_variable_slot_may_take_any_share_up_to_its_active_points(ravel):
 
 
 def test_a_variable_slot_beside_a_fixed_one_fits_in_what_is_left(ravel):
-    """6E1 405: a 45-point Fixed slot leaves a 45 reserve nothing to share."""
+    """6E1 403: a 45-point Fixed slot leaves a 45 reserve nothing to share."""
     arm = shares(_slot(ravel, '"ARMaments"'), hero=ravel)
     (slide,) = shares(_slot(ravel, "String Slide"), hero=ravel)
     assert not any(fits([slide, a]) for a in arm)
 
 
 def test_slots_of_different_frameworks_never_compete(powerlad, ravel):
-    """6E1 401: slots of two frameworks can be used together; each
+    """6E1 399: slots of two frameworks can be used together; each
     framework's own points are what bind."""
     (hka,) = shares(_slot(powerlad, "Rending and Tearing"), hero=powerlad)
     (slide,) = shares(_slot(ravel, "String Slide"), hero=ravel)
@@ -85,7 +85,7 @@ def test_slots_of_different_frameworks_never_compete(powerlad, ravel):
 
 
 def test_a_vpp_holds_its_pool_in_real_points():
-    """6E1 411, 413: the powers in a VPP at once may total no more Real
+    """6E1 409, 411: the powers in a VPP at once may total no more Real
     Points than the Pool; each is in it as built."""
     vpp = VariablePowerPool()
     vpp.levels = 30
@@ -98,7 +98,7 @@ def test_a_vpp_holds_its_pool_in_real_points():
 
 
 def test_a_slot_is_allocated_once(ravel):
-    """6E1 410: one allocation a Phase. A slot named twice at one share is
+    """6E1 408: one allocation a Phase. A slot named twice at one share is
     one slot; at two shares it is two allocations."""
     arm = shares(_slot(ravel, '"ARMaments"'), hero=ravel)
     assert fits([arm[-1], arm[-1]])

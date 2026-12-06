@@ -134,7 +134,7 @@ class Skill(GenericObject):
     def apply_template(self, tmpl, option_id: str = None) -> None:
         """Apply template defaults, including WHICH characteristic this rolls against.
 
-        6E1 p57 splits skills by what they roll against: an Intellect, Agility
+        6E1 p55 splits skills by what they roll against: an Intellect, Agility
         or Interaction Skill takes its base roll from a characteristic, while a
         Background Skill mostly does not. The template is the only thing that
         says which a given skill is -- it names the characteristic inside

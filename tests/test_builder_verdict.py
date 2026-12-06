@@ -4,7 +4,7 @@ An AI's build is never trusted (Peter, 2026-11-24: the AI builds NPCs,
 bases, equipment). `judge` costs the build and reports every problem in the
 engine's own words: a modifier HD would refuse on its power (HD's
 verifyModifiers(), `validation.verify`), and points spent beyond what the
-build has (the 6E pool: 6E1 p.30, Total Points include the Matching
+build has (the 6E pool: 6E1 p.28, Total Points include the Matching
 Complications). An empty list of problems is a
 sound build; the caller decides what to do with one that is not.
 """
@@ -77,7 +77,7 @@ def test_spending_more_than_the_build_has_is_a_problem(provider):
     assert "20" in problem.detail and "40" in problem.detail
 
 
-# 6E1 p.30 (and p.269: "400 Total Points, including 75 points' worth of
+# 6E1 p.28 (and p.267: "400 Total Points, including 75 points' worth of
 # Matching Complications"): the build's points already INCLUDE its
 # Complications. Taking them adds nothing; falling short of the Matching
 # amount takes away 1 for 1. The judge read Hero Designer's own figure,

@@ -1,4 +1,4 @@
-"""A Compound Power bought by the builder (6E1 p.121: a power built from two
+"""A Compound Power bought by the builder (6E1 p.119: a power built from two
 or more powers). It is no template entry (HD builds it in code), so the
 builder writes what HD's own file holds: a COMPOUNDPOWER object with its parts
 nested inside it (the build doc's ``sub_powers``). A GM's gear list may hold one (Peter, 2026-12-02:

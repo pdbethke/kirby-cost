@@ -54,13 +54,13 @@ def _bought(doc, purchase, template):
 
 def test_a_power_by_xmlid_costs_what_the_template_says(ravel, template):
     _, blast = _bought(ravel, _blast(), template)
-    assert blast.active_cost == 40              # 5 points a die (6E1 p.193)
+    assert blast.active_cost == 40              # 5 points a die (6E1 p.191)
 
 
 def test_a_modifier_with_an_option(ravel, template):
     zero_end = _blast(modifiers=(Pick(xmlid="REDUCEDEND", levels=0, option="ZERO"),))
     _, blast = _bought(ravel, zero_end, template)
-    assert blast.active_cost == 60              # 0 END is +1/2 (6E1 p.346)
+    assert blast.active_cost == 60              # 0 END is +1/2 (6E1 p.344)
 
 
 def test_an_adder(ravel, template):
@@ -111,10 +111,10 @@ def test_equipment_goes_in_the_equipment_section(ravel, template):
     assert edit.obj["id"] in {str(o.id) for o in build_from_json(out).equipment}
 
 
-# ---- A defence names its split (6E1 p.277) ----------------------------------
+# ---- A defence names its split (6E1 p.275) ----------------------------------
 #
 # "A character must specify which types of defense his Resistant Protection
-# provides ... when he buys the Resistant Protection" (6E1 p.277). HD costs the
+# provides ... when he buys the Resistant Protection" (6E1 p.275). HD costs the
 # power by LEVELS, so a purchase with no split cost right and told combat
 # nothing about which half was physical. A `DefensePurchase` states it.
 
@@ -130,7 +130,7 @@ def _armor(pd, ed, **over):
 
 def test_resistant_protection_states_its_split_and_costs_by_the_book(ravel, template):
     out, armor = _bought(ravel, _armor(8, 6), template)
-    assert armor.active_cost == 21          # 3 CP per 2 points (6E1 p.277)
+    assert armor.active_cost == 21          # 3 CP per 2 points (6E1 p.275)
     (doc_obj,) = [o for o in out["powers"] if o.get("name") == "Test Armor"]
     assert (doc_obj["pd_levels"], doc_obj["ed_levels"]) == (8, 6)
 
@@ -151,7 +151,7 @@ def test_a_split_on_something_that_is_not_a_defence_is_refused(ravel, template):
         buy(ravel, _armor(4, 4, xmlid="ENERGYBLAST", levels=8, input="ED"), template=template)
 
 
-# ---- An adder's chosen option is priced (6E1 p.428) --------------------------
+# ---- An adder's chosen option is priced (6E1 p.426) --------------------------
 #
 # HD saves each adder with its chosen option's cost from the template. The
 # builder wrote the option and not its cost, and the loader takes an adder's
@@ -174,7 +174,7 @@ def test_a_psychological_complication_is_worth_what_the_book_says(ravel, templat
     common, total, strong = (Pick(xmlid="SITUATION", levels=0, option="COMMON"),
                              Pick(xmlid="INTENSITY", levels=0, option="TOTAL"),
                              Pick(xmlid="INTENSITY", levels=0, option="STRONG"))
-    assert _value(ravel, template, _psych(common, total)) == 20    # coward (6E1 p.428)
+    assert _value(ravel, template, _psych(common, total)) == 20    # coward (6E1 p.426)
     assert _value(ravel, template, _psych(common, strong)) == 15   # in love with X
 
 
@@ -293,7 +293,7 @@ def test_str_minimum_carries_its_number(template):
         (strmin,) = [m for m in hka.all_assigned_modifiers if m.xmlid == "STRMINIMUM"]
         assert strmin.selected_option.xmlid == "9-13"
         assert strmin.selected_option.alias == "12"
-    # A money campaign whose list holds this sword (6E2 p.200).
+    # A money campaign whose list holds this sword (6E2 p.198).
     assert judge(out, limits=(), template_provider=template,
                  gear=Gear(GearEconomy.MONEY, (sword,))).problems == ()
 

@@ -2,9 +2,9 @@
 
 * A style's Martial Maneuvers work with a weapon only through a Weapon Element
   bought for that weapon's class, or when the style is weapon-based like
-  Fencing (6E2 94). HD marks a weapon-based maneuver ``USEWEAPON``.
-* A bought HKA is not a "weapon" by that page: 6E2 102 adds a Combat or
-  Martial Maneuver to an HKA directly, with no Element. What 6E2 94 calls a
+  Fencing (6E2 92). HD marks a weapon-based maneuver ``USEWEAPON``.
+* A bought HKA is not a "weapon" by that page: 6E2 100 adds a Combat or
+  Martial Maneuver to an HKA directly, with no Element. What 6E2 92 calls a
   weapon is a thing held, and 6E1 378-379 gives weapons as the usual Obvious,
   Accessible Focus. So here a weapon is a purchase in Equipment, or one with a
   Focus (its own or its framework's).
@@ -35,7 +35,7 @@ def _modifiers(obj) -> list:
 
 
 def is_weapon(obj, *, section: str) -> bool:
-    """A purchase in Equipment, or one with a Focus (6E2 94; 6E1 378-379)."""
+    """A purchase in Equipment, or one with a Focus (6E2 92; 6E1 378-379)."""
     if section == "equipment":
         return True
     return any((getattr(m, "xmlid", "") or "").upper() == "FOCUS"

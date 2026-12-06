@@ -437,7 +437,7 @@ class LoadedHero:
         String" marked so, and his STR here is 10). A reader that knows how a
         Multipower's reserve is split asks ``characteristic_states`` with
         ``slots`` instead, and each slot then counts for what it holds
-        (6E1 p.404-406).
+        (6E1 p.402-404).
         """
         want = (xmlid or "").upper()
         return self.characteristic_states([want], slots={})[want]
@@ -465,7 +465,7 @@ class LoadedHero:
         walk to be correct rather than two to keep in step.
 
         ``slots`` is how the reader's power frameworks are split, slot by
-        slot (6E1 p.404-406), keyed by the slot purchase's ``id``: the
+        slot (6E1 p.402-404), keyed by the slot purchase's ``id``: the
         purchase as the slot holds it (itself at full, or the re-levelled
         copy ``engine.allocation.levels_within`` priced for a share) or
         ``None`` for a slot holding nothing. A slot named there counts for
@@ -601,7 +601,7 @@ class LoadedHero:
         experience - spent.
 
         NOT the rule, and never a budget. 6E's Total Points already include
-        the Matching Complications (6E1 p.30, p.269), so HD's figure counts
+        the Matching Complications (6E1 p.28, p.267), so HD's figure counts
         them twice; the rule is ``points_unspent`` below. This is kept for one
         job: the oracle checks it against HD across all 655 oracle fixture
         characters, which proves we read HD's files as HD does. The builder's
@@ -614,7 +614,7 @@ class LoadedHero:
     def complications_shortfall(self) -> float:
         """Points lost for under-taking the campaign's Matching Complications.
 
-        HERO System 6th Edition, Volume 1, p.30: "You can take fewer points'
+        HERO System 6th Edition, Volume 1, p.28: "You can take fewer points'
         worth of Complications if you want, but every 1 Character Point by
         which you don't meet the Matching Complications amount reduces your
         character's Total Points by 1. (You can select more Complications
@@ -632,7 +632,7 @@ class LoadedHero:
     def spendable_points(self) -> float:
         """The 6E point pool: Total Points minus any Complications shortfall.
 
-        HERO System 6th Edition, Volume 1, p.269 describes a "Standard
+        HERO System 6th Edition, Volume 1, p.267 describes a "Standard
         Superheroic character (400 Total Points, including 75 points' worth
         of Matching Complications)" — in 6E, ``base_points`` (HDC
         ``BASE_POINTS``) already IS the campaign's Total Points figure,
@@ -647,7 +647,7 @@ class LoadedHero:
     def points_unspent(self) -> float:
         """Points left in the 6E pool: ``spendable_points`` minus what was spent.
 
-        Companion to ``spendable_points`` (see 6E1 p.30, p.269 there for the
+        Companion to ``spendable_points`` (see 6E1 p.28, p.267 there for the
         rule). Deliberately NOT clamped at zero: a negative value means the
         character is built over its 6E pool — a real, visible condition (see
         the Bokor oracle fixture, which comes in one point over).
@@ -1241,7 +1241,7 @@ class HDCLoader:
         # Equipment loads into its OWN list, never into hero.powers, because
         # total_points (the Java meta loop) must not count it. HD's Equipment
         # tab is by definition for gear "that does not cost Character Points"
-        # (Hero Designer Documentation p14); 6E1 p34 says the same for Heroic
+        # (Hero Designer Documentation p14); 6E1 p32 says the same for Heroic
         # campaigns. The item still carries its engine-computed real_cost --
         # the item has a cost, the character just does not pay it.
         hero.equipment = self._load_powers_section(root, "EQUIPMENT")
@@ -1326,7 +1326,7 @@ class HDCLoader:
         2. Link children to parents via PARENTID
 
         ``section_tag`` exists because <EQUIPMENT> holds the same element
-        shapes as <POWERS> -- 6E2 p182: "Most equipment is built with Powers,
+        shapes as <POWERS> -- 6E2 p180: "Most equipment is built with Powers,
         though Skills are often bought for some types of equipment." A second
         parser would be the same two passes over the same shapes, and would
         drift. The gear-specific attributes (PRICE, WEIGHT, CARRIED, QUANTITY)

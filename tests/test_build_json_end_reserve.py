@@ -1,6 +1,6 @@
 """A power that runs off an Endurance Reserve says so in the build doc.
 
-6E1 p.207: "A character with an Endurance Reserve must decide which powers
+6E1 p.205: "A character with an Endurance Reserve must decide which powers
 draw energy from the Reserve, and which draw energy from his personal END."
 HD records that decision per power as USE_END_RESERVE="Yes". The loader read
 it (`GenericObject.use_end_reserve`) and the .hdc writer wrote it back, but

@@ -1,6 +1,6 @@
-"""Which attacks a Combat Skill Level reaches (6E1 72).
+"""Which attacks a Combat Skill Level reaches (6E1 70).
 
-6E1 72 prices a level by its breadth -- with any single attack, a small group
+6E1 70 prices a level by its breadth -- with any single attack, a small group
 of attacks, a large group, HTH Combat, Ranged Combat, All Attacks -- so the
 breadth is the rule: counting a level without it spends the cheapest price at
 the dearest reach.
@@ -24,7 +24,7 @@ from enum import Enum
 
 
 class Breadth(Enum):
-    """6E1 72's six breadths, by HD's OPTION XMLID."""
+    """6E1 70's six breadths, by HD's OPTION XMLID."""
 
     SINGLE = "SINGLE"
     TIGHT = "TIGHT"

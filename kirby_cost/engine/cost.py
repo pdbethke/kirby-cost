@@ -127,7 +127,7 @@ class CostMixin:
         ``keep_own`` for the purchase's own, ``keep_inherited`` for those it
         inherits from its framework, by exactly the rules of
         `_compute_active_cost`. Damage Classes count only the Advantages that
-        change how the victim takes damage (6E2 99;
+        change how the victim takes damage (6E2 97;
         `engine.damage.damage_classes_of`). A class with its own pricing
         overrides THIS, so both answers go through that pricing."""
         from kirby_cost.objects.base import GenericObject

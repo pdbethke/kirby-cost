@@ -21,7 +21,7 @@ class Section(Enum):
     MARTIAL_ARTS = ("martial_arts", "MARTIALARTS")
     COMPLICATIONS = ("disadvantages", "DISADVANTAGES")
     # Carried gear. Shaped exactly like POWERS -- the loader builds it with
-    # the same `_load_powers_section` -- and 6E2 p.182 says why: "Most
+    # the same `_load_powers_section` -- and 6E2 p.180 says why: "Most
     # equipment is built with Powers". Missing here, a character whose
     # weapon is carried rather than innate round-tripped UNARMED, silently,
     # and kirby-combat has read `hero.equipment` for its attacks since
@@ -76,7 +76,7 @@ _BOOL = {"ultra_slot": "ULTRA_SLOT", "add_modifiers_to_base": "ADD_MODIFIERS_TO_
          # An adder whose cost counts toward a 6E power's range (Adder.
          # include_in_base); see Adder.to_build_dict.
          "include_in_base": "INCLUDEINBASE",
-         # Which pool a power draws END from (6E1 p.207). See
+         # Which pool a power draws END from (6E1 p.205). See
          # SerializationMixin.to_build_dict.
          "use_end_reserve": "USE_END_RESERVE"}
 # Power-type-specific cost fields the loader reads in a subclass _init and that

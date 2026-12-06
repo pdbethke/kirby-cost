@@ -19,7 +19,7 @@ KILLING = "killing"
 
 
 def str_damage_classes(strength: int) -> int:
-    """Damage Classes a given STR contributes: one per 5 points (6E1 p137)."""
+    """Damage Classes a given STR contributes: one per 5 points (6E1 p135)."""
     return max(strength, 0) // 5
 
 
@@ -52,15 +52,15 @@ def _require_type(damage_type: str) -> None:
     if damage_type not in (NORMAL, KILLING):
         raise ValueError(
             f"no Damage Class Table column for damage type {damage_type!r}; "
-            f"this table covers {NORMAL!r} and {KILLING!r} (6E2 p.99)"
+            f"this table covers {NORMAL!r} and {KILLING!r} (6E2 p.97)"
         )
 
 
 def damage_classes(dice: Dice, damage_type: str) -> int:
-    """How many Damage Classes these dice are (6E2 p.99).
+    """How many Damage Classes these dice are (6E2 p.97).
 
     Normal Damage: one per whole die. A half die is not a Damage Class
-    (6E2 p.101: "there's no such thing as a 'half Damage Class'"), and a
+    (6E2 p.99: "there's no such thing as a 'half Damage Class'"), and a
     "+1d6 -1" counts as the die below it.
 
     Killing Damage: 5 Active Points a DC, so 3 a die, 2 for a half die, 1
@@ -75,7 +75,7 @@ def damage_classes(dice: Dice, damage_type: str) -> int:
 
 
 def dice_for(dcs: int, damage_type: str) -> Dice:
-    """The dice a number of Damage Classes buys (6E2 p.99's table).
+    """The dice a number of Damage Classes buys (6E2 p.97's table).
 
     Killing: 1 DC is +1, 2 DC is 1/2d6, 3 DC is 1d6, and so on up.
     """
@@ -89,7 +89,7 @@ def dice_for(dcs: int, damage_type: str) -> Dice:
 
 
 def add_damage_classes(dice: Dice, damage_type: str, added: int) -> Dice:
-    """These dice with ``added`` whole Damage Classes on top (6E2 p.101).
+    """These dice with ``added`` whole Damage Classes on top (6E2 p.99).
 
     "+1 DC for each +1 DC ... regardless of the type of damage done": a
     Martial Strike's +2 DC takes a 3d6 club to 5d6 and a 1d6 HKA sword to
@@ -108,9 +108,9 @@ def add_damage_classes(dice: Dice, damage_type: str, added: int) -> Dice:
 
 
 def augment_with_str(dice: Dice, damage_type: str, strength: int) -> Dice:
-    """An attack's dice after adding STR (6E1 p.137, 6E2 p.99).
+    """An attack's dice after adding STR (6E1 p.135, 6E2 p.99).
 
-      * Each full 5 STR adds 1 Damage Class (6E2 p.101: "a full 5 extra
+      * Each full 5 STR adds 1 Damage Class (6E2 p.99: "a full 5 extra
         points of STR ... to get +1 DC").
       * The Doubling Rule: no more DCs from STR than the attack's own DCs.
         A 1d6 (3 DC) HKA takes at most 3 DC of STR, reaching 2d6.
@@ -126,7 +126,7 @@ def augment_with_str(dice: Dice, damage_type: str, strength: int) -> Dice:
     return add_damage_classes(dice, damage_type, min(str_damage_classes(strength), base))
 
 
-# -- Damage Classes of a purchase (6E2 98-100) --------------------------------
+# -- Damage Classes of a purchase (6E2 96-98) --------------------------------
 
 from dataclasses import dataclass as _dataclass
 
@@ -162,7 +162,7 @@ class DamageAdvantage:
         return True
 
 
-#: The Advantages 6E2 100 says TYPICALLY "directly affect how the victim
+#: The Advantages 6E2 98 says TYPICALLY "directly affect how the victim
 #: takes damage", and so count toward Damage Classes -- "though the final
 #: decision is up to the GM". A campaign passes this, or its own trimmed or
 #: extended list, to its DAMAGE_CLASSES limit; nothing applies it unasked.
@@ -188,7 +188,7 @@ BOOK_DAMAGE_ADVANTAGES: tuple[DamageAdvantage, ...] = tuple(
 
 
 def damage_classes_of(power, counts: tuple[DamageAdvantage, ...]) -> float:
-    """The Damage Classes of a purchase that does damage (6E2 98-99).
+    """The Damage Classes of a purchase that does damage (6E2 96-97).
 
     One DC is 5 Active Points: a Blast is 1 DC a die, a Killing Attack 3, a
     Mental Blast (10 points a die) 2. Advantages count only when they

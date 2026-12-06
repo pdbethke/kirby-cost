@@ -10,12 +10,12 @@ the build, then reports every problem in the engine's own words:
   framework also checks each common modifier against each slot;
 * ``OVER_POINTS`` — points spent beyond what the build has
   (`LoadedHero.points_unspent`): its Total Points, which include its
-  Matching Complications, less any it falls short of (6E1 p.30, p.269);
+  Matching Complications, less any it falls short of (6E1 p.28, p.267);
 * ``OVER_LIMIT`` — a measure beyond a ceiling of the campaign's power level
   (`kirby_cost.builder.limits`): the purchase measured, or None for a
   whole-character measure, and what was measured against what;
 * ``PAID_GEAR_IN_EQUIPMENT`` — in a POINTS campaign, a weapon or armor in
-  the Equipment section, riding free of the points total (6E2 p.200);
+  the Equipment section, riding free of the points total (6E2 p.198);
 * ``NOT_ON_THE_GEAR_LIST`` — in a MONEY campaign, an Equipment purchase
   that is not one of the GM's list (`kirby_cost.builder.gear`).
 
@@ -50,7 +50,7 @@ class Problem:
         #: Weapon Element or a Deadly Blow whose reach is not stated
         #: (workshop plan 1b, R14). Reported, never guessed.
         UNMEASURED = "unmeasured"
-        #: A POINTS campaign's weapon or armor bought as Equipment (6E2 p.200).
+        #: A POINTS campaign's weapon or armor bought as Equipment (6E2 p.198).
         PAID_GEAR_IN_EQUIPMENT = "paid_gear_in_equipment"
         #: A MONEY campaign's Equipment that is not on the GM's list.
         NOT_ON_THE_GEAR_LIST = "not_on_the_gear_list"
@@ -69,7 +69,7 @@ class Problem:
 @dataclass(frozen=True)
 class BuildVerdict:
     total_points: float
-    #: The 6E pool left (6E1 p.30); negative when the build is over it.
+    #: The 6E pool left (6E1 p.28); negative when the build is over it.
     points_unspent: float
     problems: tuple[Problem, ...]
 
@@ -134,12 +134,12 @@ def judge(doc: dict, *, limits: tuple, template_provider, gear: Gear) -> BuildVe
         problems.append(Problem(
             Problem.Kind.OVER_POINTS, None, None,
             f"spends {total:g} points of {hero.spendable_points:g}: "
-            f"{-unspent:g} over (6E1 p.30)"))
+            f"{-unspent:g} over (6E1 p.28)"))
     gear_problems, m_hero, m_doc = _gear.check(hero, doc, gear,
                                                template_provider=template_provider)
     problems.extend(gear_problems)
     # In a money campaign the GM's list limits listed gear, not the power
-    # level (6E2 p.200): the limits measure the build without it. Points
+    # level (6E2 p.198): the limits measure the build without it. Points
     # totals above stay the whole build's.
     problems.extend(measure_all(m_hero, m_doc, limits,
                                 template_provider=template_provider))

@@ -119,7 +119,7 @@ either, and the provenance test asserts that exclusion set exactly.
 
 The five Proficiencies sit at 10 despite PRE/INT linkage: `roll_value`
 short-circuits on the proficiency flag before it consults the characteristic
-(6E1 p57 sets the linked base; a Proficiency is bought as a flat roll).
+(6E1 p55 sets the linked base; a Proficiency is bought as a flat roll).
 
 ## Gates
 

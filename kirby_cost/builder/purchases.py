@@ -96,7 +96,7 @@ class AliasedPick(Pick):
 class NestedPick(Pick):
     """An adder that is a GROUP and is bought through its children: a
     specific Weapon Familiarity is HANDGUNS under the SMALLARMS group
-    (6E1 p.96). Same shape as `AliasedPick`: a subclass with a required
+    (6E1 p.94). Same shape as `AliasedPick`: a subclass with a required
     field, so plain `Pick` gains no optional one. Each child is checked
     against the group's own sub-adders in the template. As HD writes a lone
     specific weapon kind, the group adder is left unselected and the child
@@ -141,7 +141,7 @@ class Purchase:
 
 
 #: The powers whose LEVELS are a defence split across PD, ED, Mental and
-#: Power Defense (6E1 p.277: "A character must specify which types of defense
+#: Power Defense (6E1 p.275: "A character must specify which types of defense
 #: his Resistant Protection provides ... when he buys" it). The build doc's
 #: own fields for the split (`io.build_json._TYPED_ATTR`).
 SPLIT_DEFENCES = frozenset({"FORCEFIELD", "DAMAGERESISTANCE"})
@@ -195,7 +195,7 @@ def _split(purchase: Purchase) -> dict[str, int]:
     if purchase.xmlid in SPLIT_DEFENCES and not split:
         raise ValueError(
             f"{purchase.xmlid}: a defence names its split (PD, ED, Mental, Power "
-            f"Defense) when it is bought (6E1 p.277); buy it as a DefensePurchase")
+            f"Defense) when it is bought (6E1 p.275); buy it as a DefensePurchase")
     if not split:
         return {}
     if purchase.xmlid not in SPLIT_DEFENCES:
@@ -252,7 +252,7 @@ def _adder(owner: str, pick: Pick, entry: Any) -> Obj:
     and HD's REQUIRED flag. The loader takes an adder's cost from what the
     file states (HD always states it), so an option written without its cost
     was priced at the adder's bare default: a Common, Total Psychological
-    Complication came out at 5 points, not 20 (6E1 p.428)."""
+    Complication came out at 5 points, not 20 (6E1 p.426)."""
     if isinstance(pick, AliasedPick):
         raise ValueError(
             f"{owner}: the adder {pick.xmlid} carries an option alias; an adder's "
@@ -289,7 +289,7 @@ def _child(owner: str, parent: str, child: Pick, parent_entry: Any) -> Obj:
 
 def _required_adders(purchase: Purchase, offered: dict) -> None:
     """Refuse a purchase that leaves out an adder the template REQUIRES: the
-    choice is the purchase's to make, never a default (6E1 p.428: a
+    choice is the purchase's to make, never a default (6E1 p.426: a
     Psychological Complication is priced by its frequency AND intensity)."""
     chosen = {pick.xmlid for pick in purchase.adders}
     missing = sorted(x for x, entry in offered.items()
@@ -446,7 +446,7 @@ def buy_multipower(doc: dict, purchase: MultipowerPurchase, *, template) -> list
 
 @dataclass(frozen=True)
 class CompoundPurchase:
-    """A Compound Power: two or more powers bought as one (6E1 p.121). It is
+    """A Compound Power: two or more powers bought as one (6E1 p.119). It is
     no template entry (HD builds it in code), so the builder writes what HD's
     own file holds: a COMPOUNDPOWER object (BASECOST 0, as the authored
     fixtures carry it) with each part nested inside it. The build doc nests
@@ -462,7 +462,7 @@ class CompoundPurchase:
     def __post_init__(self) -> None:
         _framework_checks("Compound Power", self.kind, (), self.parts, "parts")
         if len(self.parts) < 2:
-            raise ValueError("a Compound Power is two or more powers (6E1 p.121), "
+            raise ValueError("a Compound Power is two or more powers (6E1 p.119), "
                              f"not {len(self.parts)}")
         for part in self.parts:
             if not isinstance(part, Purchase):

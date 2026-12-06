@@ -1,10 +1,10 @@
 """What a skill rolls against, and therefore what its roll is.
 
-6E1 p57 divides Skills by what sets their base roll. Intellect, Agility and
+6E1 p55 divides Skills by what sets their base roll. Intellect, Agility and
 Interaction Skills take theirs from a linked characteristic — nine plus a fifth
 of that characteristic, rounded the engine's way. Background Skills mostly do
 not; their base is the flat general one, and the template says so by naming
-GENERAL. 6E1 p15 works the example: a character at DEX 20 rolls DEX at 13-.
+GENERAL. 6E1 p13 works the example: a character at DEX 20 rolls DEX at 13-.
 
 The engine failed the first half of that. A skill names its characteristic only
 inside its ``<CHARACTERISTIC_CHOICE>`` block, and the template provider read
@@ -206,7 +206,7 @@ def test_an_hd_saved_file_states_the_characteristic_on_the_element(ravel):
 
 
 def test_a_characteristic_based_skill_rolls_off_that_characteristic(ravel):
-    """6E1 p57, on Ravel's Deduction; HD's own line is "Deduction 14-".
+    """6E1 p55, on Ravel's Deduction; HD's own line is "Deduction 14-".
 
     Spelled out rather than asserted as a bare 14, so a failure says which half
     of the rule broke: the characteristic it read, or the arithmetic on it.
@@ -229,7 +229,7 @@ def test_every_int_based_skill_ravel_bought_rolls_fourteen(ravel, xmlid):
 def test_a_general_skill_still_rolls_off_the_general_base(ravel):
     """The over-application guard.
 
-    6E1 p57 leaves most Background Skills on the flat general base, and the
+    6E1 p55 leaves most Background Skills on the flat general base, and the
     template says which those are by naming GENERAL. Ravel's Knowledge Skill is
     one: its template offers GENERAL or INT, he bought the GENERAL one (it cost
     him 2, not 3), and HD prints it at 13- — the general 11 plus the two levels
@@ -337,7 +337,7 @@ def test_the_document_outranks_the_template(provider):  # noqa: ARG001
 # The short circuits: skills that carry a characteristic but do not roll on it.
 # ---------------------------------------------------------------------------
 #
-# 6E1 p62 lists Deduction among the Everyman Skills, so the very skill this
+# 6E1 p60 lists Deduction among the Everyman Skills, so the very skill this
 # file uses to prove the linkage is also one a character can hold at the flat
 # Everyman roll -- which makes it the right one to prove the linkage is NOT
 # consulted there. Ravel does not actually hold Deduction that way, so these
@@ -365,7 +365,7 @@ def test_a_familiarity_keeps_its_characteristic_but_does_not_roll_on_it(provider
 
 
 def test_an_everyman_skill_stays_at_eight(provider):  # noqa: ARG001
-    """6E1 p62 puts Deduction on the Everyman list; INT 23 must not lift it."""
+    """6E1 p60 puts Deduction on the Everyman list; INT 23 must not lift it."""
     hero = build_from_json(_with_flag(
         _ravel_doc(), "DEDUCTION", is_familiarity=True, is_everyman=True))
     skill = _skill(hero, "DEDUCTION")

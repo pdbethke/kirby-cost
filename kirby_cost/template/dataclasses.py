@@ -154,7 +154,7 @@ class TemplateData:
     #: an attribute of its own element, and HD offers the character a choice
     #: where more than one ITEM is listed; the FIRST is what HD presents by
     #: default, and is what the element means when nothing else selects one.
-    #: 6E1 p57: an Intellect, Agility or Interaction Skill rolls against a
+    #: 6E1 p55: an Intellect, Agility or Interaction Skill rolls against a
     #: base derived from that characteristic; Background Skills mostly do not,
     #: and their template says GENERAL. Parsed by HDTParser for the COSTS
     #: since the start; the identity of the characteristic itself was dropped

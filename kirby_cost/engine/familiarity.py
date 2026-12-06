@@ -1,4 +1,4 @@
-"""What a character's Weapon Familiarity covers (6E1 p.96).
+"""What a character's Weapon Familiarity covers (6E1 p.94).
 
 A Weapon Familiarity skill carries adders: a group (Small Arms) or a single
 kind (Handguns). A bought group covers every kind under it; a single kind
@@ -7,7 +7,7 @@ child selected, so "selected" is read per adder, walking the nested adders.
 """
 from __future__ import annotations
 
-#: 6E1 p.96: every character is familiar with Clubs, Fist-Loads, Unarmed
+#: 6E1 p.94: every character is familiar with Clubs, Fist-Loads, Unarmed
 #: Combat and Thrown Rocks for free. The template prices all four at 0.
 FREE_KINDS = frozenset({"CLUBS", "FISTLOADS", "UNARMEDCOMBAT", "ROCKS"})
 
@@ -36,7 +36,7 @@ def _subtree(template_adder) -> set[str]:
 def weapon_familiarities(hero, wf_template) -> frozenset[str]:
     """Every WF adder XMLID the character is familiar with: the free kinds,
     each selected adder on each WEAPON_FAMILIARITY skill, and every sub-adder
-    of a selected group (6E1 p.96: a group covers its kinds)."""
+    of a selected group (6E1 p.94: a group covers its kinds)."""
     known = wf_xmlids(wf_template)
     covered: set[str] = set(FREE_KINDS & known)
 

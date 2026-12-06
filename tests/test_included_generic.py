@@ -174,7 +174,7 @@ def test_an_orphan_modifier_parent_is_allowed():
 
 
 def test_an_advantage_may_not_go_on_an_elemental_control():
-    """Modifier.java:826-831. 6E1 p.23 removed Elemental Controls from the
+    """Modifier.java:826-831. 6E1 p.21 removed Elemental Controls from the
     system; the rule survives in HD for 5E-era builds."""
     from kirby_cost.objects.frameworks.elemental_control import ElementalControl
     ec = ElementalControl()
@@ -191,7 +191,7 @@ def test_an_advantage_may_not_go_on_an_elemental_control():
 def test_does_knockback_refuses_a_power_that_already_does_knockback():
     """DoesKB.java:37-54. `o.doesKnockback()` (:43) IS a method call in Java --
     this branch made GenericObject.does_knockback a computed property, so the
-    port calling it as one is now correct, not a mismatch. 6E1 p.335 -- HD
+    port calling it as one is now correct, not a mismatch. 6E1 p.333 -- HD
     agrees with the book, which
     describes Does Knockback as enabling Knockback on an Attack Power that
     normally does not do it, so a power that already does it has nothing to buy."""
@@ -216,7 +216,7 @@ def test_no_knockback_requires_a_power_that_does_knockback():
 
 
 def test_double_knockback_requires_a_power_that_does_knockback():
-    """DoubleKB.java:75-88. 6E1 p.336 -- HD agrees with the book, which frames
+    """DoubleKB.java:75-88. 6E1 p.334 -- HD agrees with the book, which frames
     Double Knockback as multiplying the Knockback a power already does."""
     mod = template_modifier("DOUBLEKB")
     assert mod.included(template_power("FLASH")) == \
@@ -225,7 +225,7 @@ def test_double_knockback_requires_a_power_that_does_knockback():
 
 
 def test_does_body_refuses_a_flash_and_a_power_that_already_does_body():
-    """DoesBODY.java:37-56. 6E1 p.335 -- HD agrees with the book (the Advantage
+    """DoesBODY.java:37-56. 6E1 p.333 -- HD agrees with the book (the Advantage
     lets STUN-only attacks such as Mental Blast and AVAD also do BODY); the
     Flash exclusion is HD's own, no page."""
     mod = template_modifier("DOESBODY")
@@ -239,7 +239,7 @@ def test_cannot_escape_with_teleport_allows_only_barriers_and_entangles():
     """CannotEscapeWithTeleport.java:111-125. The port imported a module named
     `characteristics.def_`, which does not exist -- the class is
     `characteristics.def_char.DefChar` -- so every cell raised
-    ModuleNotFoundError. 6E1 p.304 (also p.175 Barrier, p.220 Entangle): HD
+    ModuleNotFoundError. 6E1 p.302 (also p.173 Barrier, p.218 Entangle): HD
     agrees with the book, which puts the Advantage on walls, Entangles and
     other barriers."""
     mod = template_modifier("NOTELEPORT")
@@ -277,7 +277,7 @@ def test_a_blank_duration_reads_as_instant_under_a_6e_template():
 
 
 def test_continuous_makes_an_instant_power_constant():
-    """GenericObject.java:1723-1725. 6E1 p.336 (Duration Advantages): the
+    """GenericObject.java:1723-1725. 6E1 p.334 (Duration Advantages): the
     Constant Advantage makes an Instant Power Constant. HD agrees; the engine
     used to return the raw DURATION field and never saw the change."""
     power = template_power("ENERGYBLAST")
@@ -288,7 +288,7 @@ def test_continuous_makes_an_instant_power_constant():
 
 
 def test_a_persistent_power_that_costs_end_reports_constant():
-    """GenericObject.java:1685-1698. 6E1 p.336: a Persistent Power must be 0
+    """GenericObject.java:1685-1698. 6E1 p.334: a Persistent Power must be 0
     END; HD enforces that by reporting a Persistent power that still costs END
     as Constant unless it takes Costs END To Maintain.
 
@@ -307,7 +307,7 @@ def test_a_persistent_power_that_costs_end_reports_constant():
 
 
 def test_time_limit_refuses_a_power_whose_duration_is_neither_persistent_constant_nor_instant():
-    """TimeLimit.java:85-90 -- the port was a `return ""` stub. 6E1 p.348: Time
+    """TimeLimit.java:85-90 -- the port was a `return ""` stub. 6E1 p.346: Time
     Limit is for inherently Persistent Powers, for Instant Powers that create
     lingering effects, and (as an Advantage) for Constant Powers. HD agrees."""
     mod = template_modifier("TIMELIMIT")
@@ -316,7 +316,7 @@ def test_time_limit_refuses_a_power_whose_duration_is_neither_persistent_constan
 
 
 def test_time_limit_refuses_a_non_instant_power_that_costs_end():
-    """TimeLimit.java:91-104. 6E1 p.348 -- HD agrees with the book: as an
+    """TimeLimit.java:91-104. 6E1 p.346 -- HD agrees with the book: as an
     Advantage, Time Limit is for Constant Powers 'that cost 0 END or that only
     cost END to activate'. COSTSENDONLYTOACTIVATE, or COSTSEND with option
     ACTIVATE or ONLYTOCHANGE, clears it."""
@@ -332,7 +332,7 @@ def test_time_limit_refuses_a_non_instant_power_that_costs_end():
 def test_invisible_power_effects_does_not_refuse_a_6e_power_as_already_invisible():
     """Invisible.java:280-300. The "X is already invisible." refusal is guarded
     on `!getActiveTemplate().is6E()`; the port's `_is_6e_template()` returned a
-    hardcoded False, so it fired for every 6E power. 6E1 p.340 (Invisible Power
+    hardcoded False, so it fired for every 6E power. 6E1 p.338 (Invisible Power
     Effects) states no such restriction -- HD's rule is 5E-era and, correctly
     gated, does not apply here. The VISIBLE-Limitation refusal is HD's own,
     ungated by edition; no page."""
@@ -350,7 +350,7 @@ def test_persistent_asks_the_template_edition_and_the_duration_field():
     which is None everywhere, so every 6E branch took its 5E form and refused
     any power costing END outright. It also collapsed the last two checks into
     an unreachable tangle; Java tests the effective duration OR the DURATION
-    field (getOrigDuration). 6E1 p.334 (Persistent): a Persistent Power must
+    field (getOrigDuration). 6E1 p.332 (Persistent): a Persistent Power must
     not cost END to activate; HD agrees, and in 6E allows Costs END To
     Maintain."""
     mod = template_modifier("PERSISTENT")
@@ -370,7 +370,7 @@ def test_ranged_refuses_reflection_and_allows_missile_deflection():
 
 def test_megascale_needs_an_area_movement_or_ranged_power():
     """Megascale.java:184-210 -- the port returned "" with a comment claiming
-    Java has no override; it has one. 6E1 p.342 lists the powers MegaScale may
+    Java has no override; it has one. 6E1 p.340 lists the powers MegaScale may
     be bought for; HD's proxy for that list is TARGET=HEX, a MOVEMENT type that
     is not FTL or Extradimensional Movement, a positive range value, Mind Scan,
     or a Sense with a built-in RANGE adder. HD deviates in reach -- it derives
@@ -416,7 +416,7 @@ def test_continuous_reads_the_duration_field_not_the_effective_duration():
     """Continuous.java:47,51,54,61,64 all read getOrigDuration(). A Persistent
     power that still costs END reports CONSTANT for getDuration()
     (GenericObject.java:1685-1698) and PERSISTENT for the field, so reading the
-    wrong one calls it "already Constant". 6E1 p.336 (Duration Advantages):
+    wrong one calls it "already Constant". 6E1 p.334 (Duration Advantages):
     Constant cannot be applied to a power that is already Persistent -- HD
     agrees with the book, and judges it on what the power was written as."""
     power = template_power("FORCEFIELD")        # DURATION="PERSISTENT"
@@ -461,7 +461,7 @@ def test_costs_end_to_maintain_asks_both_durations():
 def test_nnd_turns_off_does_body_without_touching_the_field():
     """GenericObject.doesBODY (GenericObject.java:868-895). AVAD, NND, AVLD,
     Based On ECV and STUN Only all switch it off; Does BODY switches it back
-    on. 6E1 p.328 (AVAD/NND): such attacks do STUN only unless the Does BODY
+    on. 6E1 p.326 (AVAD/NND): such attacks do STUN only unless the Does BODY
     Advantage is bought -- HD agrees with the book."""
     power = template_power("ENERGYBLAST")       # DOESBODY="Yes"
     assert power.does_body is True
@@ -476,7 +476,7 @@ def test_nnd_turns_off_does_knockback_and_nokb_wins_over_doeskb():
     """GenericObject.doesKnockback (GenericObject.java:914-942). STUN Only,
     NND, AVLD and Based On ECV switch it off; Does BODY and Does Knockback
     switch it on; No Knockback is re-checked LAST, so it beats Does Knockback.
-    6E1 p.145 (No Knockback) and p.335 (Does Knockback); HD agrees, and the
+    6E1 p.145 (No Knockback) and p.333 (Does Knockback); HD agrees, and the
     precedence is HD's own ordering, no page."""
     power = template_power("ENERGYBLAST")       # DOESKNOCKBACK="Yes"
     assert power.does_knockback is True
@@ -495,7 +495,7 @@ def test_nnd_turns_off_does_knockback_and_nokb_wins_over_doeskb():
 def test_transdimensional_needs_a_power_aimed_at_someone_else():
     """Transdimensional.java:111-128 -- the port was a `return ""` whose
     comment falsely claimed Java has no override. Stretching is allowed
-    outright; otherwise the object's TARGET must be DCV, ECV or HEX. 6E1 p.350:
+    outright; otherwise the object's TARGET must be DCV, ECV or HEX. 6E1 p.348:
     the Advantage lets a power "affect targets in other dimensions", so a power
     that targets nobody has nothing to reach -- HD agrees with the book, and
     TARGET is its proxy for "affects others"."""
@@ -529,7 +529,7 @@ def test_costs_end_to_maintain_accepts_a_continuing_effect_instant_power():
     a continuing effect. Main6E states CONTINUINGEFFECT="Yes" on Entangle,
     Barrier, Summon and 20 others; the template pipeline parsed every other
     attribute of those elements and dropped this one, so the prototype said
-    False and HD's own answer was refused. 6E1 p.155 (Costs Endurance To
+    False and HD's own answer was refused. 6E1 p.153 (Costs Endurance To
     Maintain): the Limitation is for a "continuing-effect" power -- HD agrees
     with the book, and an Entangle is exactly that."""
     power = template_power("ENTANGLE")          # INSTANT, CONTINUINGEFFECT=Yes
@@ -556,7 +556,7 @@ def test_the_movement_characteristics_are_self_only():
 
 def test_difficult_to_dispel_reproduces_hds_double_space():
     """DifficultToDispel.java:95-97. HD writes two spaces between the two
-    sentences; the port wrote one. HD rule, no page -- 6E1 p.135 (Dispel) says
+    sentences; the port wrote one. HD rule, no page -- 6E1 p.193 (Dispel) says
     nothing about Inherent, the refusal is HD's own."""
     mod = template_modifier("DIFFICULTTODISPEL")
     power = template_power("AUTOMATON")          # INHERENT in Main6E
@@ -571,7 +571,7 @@ def test_nonpersistent_accepts_an_inherent_zero_end_ability_in_6e():
     EngineContext.active_template(), which is None everywhere, so it took its
     5E form -- and the 5E arm allows only PERSISTENT, refusing an INHERENT
     ability HD accepts. The 6E arm also reads getOrigDuration(), not the
-    effective duration. 6E1 p.130: "The Nonpersistent Limitation (6E1 373)
+    effective duration. 6E1 p.128: "The Nonpersistent Limitation (6E1 371)
     converts a Persistent Power into a Constant one" -- HD agrees with the
     book, and in 6E it takes an Inherent one too."""
     mod = template_modifier("NONPERSISTENT")
@@ -588,7 +588,7 @@ def test_no_range_modifier_allows_teleportation_in_6e_before_the_generic_guard()
     EngineContext.active_template() (None everywhere, so the 6E carve-out never
     fired), and the port returned on super().included() BEFORE the Teleportation
     check where Java returns after -- so a 6E Teleportation is allowed even when
-    the generic rules refused it. 6E1 p.346 (No Range Modifier); the
+    the generic rules refused it. 6E1 p.344 (No Range Modifier); the
     Teleportation carve-out is HD's own, no page."""
     mod = template_modifier("NORANGEMODIFIER")
     assert mod.included(template_power("TELEPORTATION")) == ""
@@ -605,7 +605,7 @@ def test_an_entangle_neither_damages_nor_does_body():
     opposite way from HD: DamageOverTime.java:54, Cumulative.java:122 (reached
     once :118 is skipped) and DoesBODY.java:50 (once :47 is skipped).
 
-    6E1 p.218: an Entangle's BODY is what the web can take, not damage to the
+    6E1 p.216: an Entangle's BODY is what the web can take, not damage to the
     target -- attacks made to break free "cause no damage to the Entangled
     character unless the Entangle has the Backlash Advantage". HD agrees with
     the book."""
@@ -678,7 +678,7 @@ def test_double_endurance_cost_needs_an_end_reserve_on_the_hero():
 
 
 def test_affects_physical_world_needs_desolidification_on_the_hero():
-    """6E1 p.386-387: Affects Physical World only makes sense on a
+    """6E1 p.384-385: Affects Physical World only makes sense on a
     character who has Desolidification (AffectsPhysicalWorld.java:64-68)."""
     from kirby_cost.core.context import EngineContext
     from tests.matrix_support import (blank_hero_context, cells, sink_hero,
@@ -698,7 +698,7 @@ def test_affects_physical_world_needs_desolidification_on_the_hero():
 
 
 def test_not_through_mind_link_needs_mind_link_on_the_hero():
-    """6E1 p.421: Not Through Mind Link only makes sense on a character who
+    """6E1 p.260: Not Through Mind Link only makes sense on a character who
     has Mind Link (NotThroughMindLink.java:52)."""
     from kirby_cost.core.context import EngineContext
     from tests.matrix_support import (blank_hero_context, cells, sink_hero,
@@ -828,7 +828,7 @@ def test_a_ranged_modifier_gives_an_hth_power_cost_based_range():
     """RANGE is a word; an HKA says HTH, and the RANGED advantage makes it
     ranged anyway -- GenericObject.java:2474-2545's else branch: ten metres
     per point of total cost in 6E. HD rule, no page (the book states range
-    as 10m x Active Points/5 on 6E1 p.316; HD derives from total cost)."""
+    as 10m x Active Points/5 on 6E1 p.129; HD derives from total cost)."""
     from tests.matrix_support import object_index, sink_hero
     hka = next(o for o in sink_hero().powers if o.name == "HKA Ranged")
     assert hka.range == "HTH"

@@ -1,5 +1,5 @@
-"""Velocity a Move Through can bring (6E2 72, 27; 6E1 157, 245) and weapons
-for Weapon Elements (6E2 94, 102; 6E1 378-379). Workshop plan 1b tasks 2-3."""
+"""Velocity a Move Through can bring (6E2 70, 25; 6E1 155, 243) and weapons
+for Weapon Elements (6E2 92, 100; 6E1 378-379). Workshop plan 1b tasks 2-3."""
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -27,7 +27,7 @@ def _obj(xmlid, levels=0, adders=(), mods=(), parent=None, name=""):
         assigned_modifiers=[SimpleNamespace(xmlid=m) for m in mods])
 
 
-# -- Noncombat multiple (6E1 157) -------------------------------------------
+# -- Noncombat multiple (6E1 155) -------------------------------------------
 
 def test_noncombat_is_double_for_free():
     assert noncombat_multiplier(_obj("FLIGHT", 20)) == 2
@@ -44,7 +44,7 @@ def test_no_noncombat_movement_is_one():
 
 
 def test_a_noncombat_leap_spreads_its_distance_over_its_phases():
-    """6E1 245: El Salto's Leaping 50m at x32 covers 1,600m over five
+    """6E1 243: El Salto's Leaping 50m at x32 covers 1,600m over five
     Phases (five doublings): 320m a Phase."""
     assert phase_velocity("LEAPING", 50, 32) == 320
     assert phase_velocity("FLIGHT", 50, 32) == 1600
@@ -67,7 +67,7 @@ def test_powerlads_leap_is_read_off_his_leaping_total():
 
 
 def test_a_velocity_names_the_multipower_slot_it_needs():
-    """6E1 404-405: a slot's movement is there only while its share of the
+    """6E1 402-403: a slot's movement is there only while its share of the
     reserve is. Ravel's String Slide is a Fixed slot; Floating String Form
     is in no framework."""
     by_name = {}
@@ -81,7 +81,7 @@ def test_a_velocity_names_the_multipower_slot_it_needs():
 def test_powerlads_leap_with_and_without_his_multipower_slot():
     """His Leaping 70m carries Iron Grasshopper (+69m, x4 Noncombat), a
     Brick Tricks slot of 44.5 Active Points, a 44-point share (.5 rounds in
-    his favour, 6E1 14). On: 280m over two Phases. Off: his own 1m at the
+    his favour, 6E1 12). On: 280m over two Phases. Off: his own 1m at the
     free x2."""
     leaps = [v for v in move_through_velocities(_load("PowerLad"), in_hero_id=True)
              if v.xmlid == "LEAPING"]
@@ -101,7 +101,7 @@ def test_megascaled_movement_brings_nothing():
     assert best_move_through_velocity(hero, in_hero_id=True) is None
 
 
-# -- Weapons (6E2 94, 102) ---------------------------------------------------
+# -- Weapons (6E2 92, 100) ---------------------------------------------------
 
 def test_equipment_is_a_weapon():
     assert is_weapon(_obj("HKA", 2), section="equipment")

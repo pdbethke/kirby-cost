@@ -47,7 +47,7 @@ def test_equipment_no_longer_reported_as_unparsed() -> None:
 
 def test_equipment_is_costed_by_the_engine() -> None:
     """Gear has a Real Cost even though the character does not pay it
-    (6E2 p182: equipment is built with Character Points). Costs come FROM
+    (6E2 p180: equipment is built with Character Points). Costs come FROM
     the engine per object -- never hand-rolled."""
     hero = HDCLoader().load_file(_prefab("MODERN_SEMI-AUTOMATIC_PISTOLS-HSEG"))
     assert sum(o.real_cost for o in hero.equipment) == 783.0
@@ -57,7 +57,7 @@ def test_equipment_does_not_leak_into_total_points() -> None:
     """THE guard.
 
     HD's Equipment tab is by definition for gear "that does not cost
-    Character Points" (Hero Designer Documentation p14); 6E1 p34 says the
+    Character Points" (Hero Designer Documentation p14); 6E1 p32 says the
     same for Heroic campaigns. So equipment must load into its own list and
     leave the character's spent points exactly where they were.
 

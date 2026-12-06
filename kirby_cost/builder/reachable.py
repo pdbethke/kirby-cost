@@ -1,8 +1,8 @@
 """The most Damage Classes one attack can reach (workshop spec §5.2.1).
 
 A DC ceiling measured purchase by purchase is beaten by stacking, and the book
-names that abuse (6E2 101). So each attack is measured as the best a character
-can make of it under the Adding Damage rules (6E2 101-104):
+names that abuse (6E2 99). So each attack is measured as the best a character
+can make of it under the Adding Damage rules (6E2 99-102):
 
     base attack  +  at most one maneuver  +  the adders the GM counts
                  then the doubling check, when the GM applies it
@@ -11,32 +11,32 @@ Rules, by plan 1b's numbering (each cited where it is applied below):
 
 R1  Base attack: an Attack Power or Killing Attack; a weapon paid for; STR
     Normal Damage, an HA counting as STR damage. Extra DCs are base damage
-    unarmed; with a weapon, the weapon is the base (6E2 101).
-R2  One maneuver: a Haymaker is a maneuver in itself, Strike excepted (6E2 71).
-R3  Haymaker +4 DCs, HTH only (6E2 58, 71; Peter 2026-11-26).
-R4  Move By (STR/2) + v/10; Move Through STR + v/6 (6E2 58).
+    unarmed; with a weapon, the weapon is the base (6E2 99).
+R2  One maneuver: a Haymaker is a maneuver in itself, Strike excepted (6E2 69).
+R3  Haymaker +4 DCs, HTH only (6E2 56, 69; Peter 2026-11-26).
+R4  Move By (STR/2) + v/10; Move Through STR + v/6 (6E2 56).
 R5  STR: +1 DC per full 5, whole DCs only; to an HKA, STR then the
-    maneuver's bonus, never STR twice (6E2 101-102).
+    maneuver's bonus, never STR twice (6E2 99-100).
 R6  A maneuver that adds dice adds +1 DC per +1 DC; a Killing / NND / Exert
-    maneuver adds nothing to a weapon or other attack (6E2 101).
-R7  Extra DCs add one each to every maneuver (6E2 94).
-R8  2 CSLs = +1 DC to a HTH or Ranged attack the level reaches (6E2 101;
-    6E1 72); none to a Mental attack.
-R9  Velocity in whole 6m / 10m (6E2 101), at the best Noncombat velocity a
+    maneuver adds nothing to a weapon or other attack (6E2 99).
+R7  Extra DCs add one each to every maneuver (6E2 92).
+R8  2 CSLs = +1 DC to a HTH or Ranged attack the level reaches (6E2 99;
+    6E1 70); none to a Mental attack.
+R9  Velocity in whole 6m / 10m (6E2 99), at the best Noncombat velocity a
     Move Through may use (`engine.movement`).
-R10 Added DCs count at their usual rate on an Advantaged attack (6E2 104).
-R11 Doubling: no more than twice the base, when the GM applies it (6E2 101).
+R10 Added DCs count at their usual rate on an Advantaged attack (6E2 102).
+R11 Doubling: no more than twice the base, when the GM applies it (6E2 99).
 R12 Maneuvers work with a weapon only through a Weapon Element or a
-    weapon-based style; a bare HKA takes them directly (6E2 94, 102).
+    weapon-based style; a bare HKA takes them directly (6E2 92, 100).
 R13 Deadly Blow: +3 DCs a level to Killing Attacks involving weapons, HKA or
-    RKA as bought (6E1 115).
+    RKA as bought (6E1 113).
 R14 Where the build's free text cannot say what a narrow CSL, a Weapon
     Element or a Deadly Blow reaches, it is reported, never guessed.
 R15 Slots of one framework stack only as far as its points allow: a
     Multipower's slots on together fit its reserve (a Fixed slot at its
     Active Points, a Variable one at any share up to them), allocated once a
     Phase, so for the whole attack; a VPP's powers fit its Pool in Real
-    Points (6E1 401, 404-405, 410, 411, 413; `engine.allocation`). A VPP
+    Points (6E1 399, 402-403, 408, 409, 411; `engine.allocation`). A VPP
     can build any power up to its Control Cost, so it is reported.
 """
 from __future__ import annotations
@@ -52,9 +52,9 @@ from kirby_cost.engine.damage import damage_classes_of, str_damage_classes
 
 
 class AddedDamage(Enum):
-    """The Adding Damage methods a DC ceiling may count (6E2 101's
+    """The Adding Damage methods a DC ceiling may count (6E2 99's
     "primary methods", Martial Maneuvers and Extra DCs as one, plus Deadly
-    Blow, 6E1 115). The GM names them; 6E2 285 does not."""
+    Blow, 6E1 113). The GM names them; 6E2 283 does not."""
 
     STR = "str"
     MARTIAL = "martial"
@@ -114,7 +114,7 @@ class _Base:
     unarmed: bool
     #: Normal or Killing Damage against PD/ED (the template's DEFENSE
     #: "NORMAL"): what a Haymaker, STR or a dice-adding maneuver can add to
-    #: (6E2 71, 101). A Transform, Drain, Flash or Mental Blast is not.
+    #: (6E2 69, 99). A Transform, Drain, Flash or Mental Blast is not.
     physical: bool
     #: The framework share the attack is on at (R15); () in no framework.
     shares: tuple
@@ -242,9 +242,9 @@ class _Reacher:
         self.csls = [o for o in every if (getattr(o, "xmlid", "") or "").upper() == "COMBAT_LEVELS"]
         self.deadly = [o for o in every if (getattr(o, "xmlid", "") or "").upper() == "DEADLYBLOW"]
         # STR: HD's primary figure, plus every unlimited STR power (STR is
-        # STR, 6E2 101, whether HD folds it into the primary figure or not),
+        # STR, 6E2 99, whether HD folds it into the primary figure or not),
         # framework slots only in the sets their frameworks hold at once
-        # (R15; 6E1 404: no number limit, only the points).
+        # (R15; 6E1 402: no number limit, only the points).
         primary = _primary_strength(hero)
         bare, slotted = primary, []
         for p in hero.powers:
@@ -281,7 +281,7 @@ class _Reacher:
                         if getattr(part, "does_damage", False):
                             self._note(str(vpp.id), (
                                 f"Variable Power Pool {_slot_name(vpp)!r} can build any power "
-                                "up to its Control Cost (6E1 411), so the Damage Classes limit "
+                                "up to its Control Cost (6E1 409), so the Damage Classes limit "
                                 "measures the powers it holds now"))
                 for part in _parts(obj):
                     if not getattr(part, "does_damage", False):
@@ -315,10 +315,10 @@ class _Reacher:
                 "whether it adds damage is in its own words; the Damage "
                 "Classes limit measures it alone and does not stack it on STR"))
             strength = False
-        # An HA counts as STR damage (6E2 101); an unlimited STR power's STR
+        # An HA counts as STR damage (6E2 99); an unlimited STR power's STR
         # is in the character's (`self.strengths`), so only what it adds
         # beyond its STR (an Advantage, say) is its own: its levels / 5 come
-        # off (STR is a point a point, 6E1 137).
+        # off (STR is a point a point, 6E1 135).
         if strength:
             dcs -= float(power.levels) / 5.0
         stacks_on_str = ha or strength
@@ -346,12 +346,12 @@ class _Reacher:
             self._note(str(csl.id), (
                 f"Combat Skill Levels {csl.name or csl.alias!r} name no attack "
                 "on this build, so the Damage Classes limit cannot count them "
-                "(6E1 72: a level reaches only what it was bought for)"))
+                "(6E1 70: a level reaches only what it was bought for)"))
         return int(csl.levels) if mine is Reach.YES else 0
 
     def _deadly_dcs(self, talent, base: _Base) -> float:
         """R13: +3 DCs a level to Killing Attacks involving weapons, HKA or
-        RKA as bought (6E1 115). One defined for Normal Damage weapons
+        RKA as bought (6E1 113). One defined for Normal Damage weapons
         instead is reported (R14)."""
         if AddedDamage.DEADLY_BLOW not in self.adders:
             return 0.0
@@ -360,7 +360,7 @@ class _Reacher:
         if re.search(r"\bNORMAL\b", text):
             self._note(str(talent.id), (
                 f"Deadly Blow {talent.name or talent.alias!r} reads as bought for Normal "
-                "Damage weapons (6E1 115), and which ones is in its words, so the Damage "
+                "Damage weapons (6E1 113), and which ones is in its words, so the Damage "
                 "Classes limit cannot count it"))
             return 0.0
         if not (base.killing and base.weapon):
@@ -370,7 +370,7 @@ class _Reacher:
         if says_hka == says_rka:
             self._note(str(talent.id), (
                 f"Deadly Blow {talent.name or talent.alias!r} does not say whether "
-                "it is bought for HKAs or RKAs (6E1 115), so the Damage Classes "
+                "it is bought for HKAs or RKAs (6E1 113), so the Damage Classes "
                 "limit cannot count it"))
             return 0.0
         return 3.0 * int(talent.levels) if says_rka == base.ranged else 0.0
@@ -425,7 +425,7 @@ class _Reacher:
         if reach is Reach.UNKNOWN:
             self._note(base.hd_id, (
                 f"{base.label!r} is a weapon, but no Weapon Element on this build can "
-                "be told to cover it (6E2 94), so the Damage Classes limit cannot say "
+                "be told to cover it (6E2 92), so the Damage Classes limit cannot say "
                 "whether Martial Maneuvers add to it"))
         return reach is Reach.YES
 

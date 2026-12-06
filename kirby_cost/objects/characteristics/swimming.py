@@ -21,7 +21,7 @@ class Swimming(Characteristic, xmlid="SWIMMING"):
         """Initialize Swimming."""
         super().__init__(self.XMLID)
         self._display = "Swimming"
-        # 6E1 p43: Swimming, 4m base, 1 Character Point per +2m.
+        # 6E1 p41: Swimming, 4m base, 1 Character Point per +2m.
         # _level_value was 1.0, charging 1 CP per metre -- double the 6E rate.
         # Masked by the loaded template, same as Running above.
         self._level_cost = 1.0

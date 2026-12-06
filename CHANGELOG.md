@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs and comments only: book cites now name the PRINTED page of the book. Earlier released notes below used the codex's PDF page numbers (printed + 2 for 6E1/6E2, +1 for the Equipment Guide), so a page in an older entry may be two higher than the printed one.
+
 ## 0.13.1 — 2026-12-05
 
 ### Added — `GenericObject.is_ranged`: does the power reach past touch

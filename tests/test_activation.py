@@ -412,7 +412,7 @@ def test_the_build_doc_carries_hds_totals_flags():
 
 # --------------------------------------------------------------------------
 # A characteristic bought in a Multipower slot, at the split it holds
-# (6E1 p.404-406). HD marks such a slot AFFECTS_TOTAL="No" because it is
+# (6E1 p.402-404). HD marks such a slot AFFECTS_TOTAL="No" because it is
 # not always in play; once a split says how much of the reserve it holds,
 # that IS the situation, and it counts for what it holds.
 # --------------------------------------------------------------------------

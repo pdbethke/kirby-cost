@@ -43,9 +43,9 @@ whose `column2_output` is HERO Designer's own printed line:
 | Charm | `Charm 13-` | 11 | 13 |
 | KS: String Body Tricks | `KS: String Body Tricks 13-` | 13 | 13 (unchanged) |
 
-Ravel's INT is 23. 6E1 p57: nine plus a fifth of the linked characteristic,
+Ravel's INT is 23. 6E1 p55: nine plus a fifth of the linked characteristic,
 standard rounding. `round_half_up(23/5)` = `round_half_up(4.6)` = 5, so 9 + 5 = 14.
-(6E1 p15's worked example — DEX 20 → 13- — is the same arithmetic.)
+(6E1 p13's worked example — DEX 20 → 13- — is the same arithmetic.)
 
 ## The change
 
@@ -97,7 +97,7 @@ Three files, plus one test-side and one doc-side follow-on.
 - the document outranks the template.
 
 The tests are built on `tests/fixtures/authored/Ravel.json`, which ships with
-the repo, so they run publicly. No rulebook prose is reproduced; 6E1 p57 and
+the repo, so they run publicly. No rulebook prose is reproduced; 6E1 p55 and
 p15 are cited and paraphrased.
 
 **Deliberately not asserted.** Ravel's DEX comes from a power carrying OIHID,
@@ -213,7 +213,7 @@ stays at `total_cost` 2.0 and its roll moves 13 → **10**, matching HD.
 ## C4 — The short-circuit branches are now pinned.
 
 Nothing exercised the familiarity / everyman / proficiency short-circuit, because
-every Ravel flag read False. Now pinned, and 6E1 p62 puts Deduction on the
+every Ravel flag read False. Now pinned, and 6E1 p60 puts Deduction on the
 Everyman list — so the very skill that proves the linkage also proves it is not
 consulted:
 

@@ -39,7 +39,7 @@ class ResourcePool(Perk, xmlid="RESOURCE_POOL"):
         # Points." These two were transposed (5.0 cost per 1.0 value),
         # charging 5 CP per point instead of 1 CP per 5 -- a 25x overcharge.
         # Vehicle/Base and Follower/Contact are 1 CP per 2; the template
-        # supplies those, this is the Equipment rate (APG p196: the most
+        # supplies those, this is the Equipment rate (APG p194: the most
         # common category).
         self._level_value = 5.0
         self._level_cost = 1.0

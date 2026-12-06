@@ -2,7 +2,7 @@
 Points or money (modern-arsenal spec, "kirby-cost: the check").
 
 Peter, 2026-12-01: points-or-money is a CAMPAIGN property, and money gear
-must be a real weapon or armor off the GM's list. 6E2 p.200: in a
+must be a real weapon or armor off the GM's list. 6E2 p.198: in a
 Superheroic campaign a weapon is a Power bought with points; in a Heroic
 one gear is bought with money and the GM limits what is available.
 
@@ -17,7 +17,7 @@ section is money gear, Powers is points gear. So:
 * MONEY: every top-level Equipment purchase must equal an item on the list
   structurally, or it is ``NOT_ON_THE_GEAR_LIST``. A Multipower is one
   purchase, equal only with its slots (Peter, 2026-12-02: "gm's list should
-  not be constrained", so the list may hold one). A Compound Power (6E1 p.121) is matched whole, its parts
+  not be constrained", so the list may hold one). A Compound Power (6E1 p.119) is matched whole, its parts
   included. A VPP matches on the
   pool alone (pool, control, its own adders and modifiers): what it holds
   changes in play ("vpp lists yes"). Every power may be listed; a GM who
@@ -67,7 +67,7 @@ class Gear:
         if self.economy is GearEconomy.POINTS and self.items:
             raise ValueError(
                 "a points campaign has no gear list: its weapons and armor are "
-                "Powers bought with points (6E2 p.200)")
+                "Powers bought with points (6E2 p.198)")
         for item in self.items:
             if not isinstance(item, (Purchase, *_FRAMEWORK_ITEMS)):
                 raise ValueError(f"not a Purchase or a framework purchase: {item!r}")
@@ -238,14 +238,14 @@ def listed(hero, doc: dict, gear: Gear, *, template_provider) -> tuple[set[str],
             off.append(Problem(
                 Problem.Kind.NOT_ON_THE_GEAR_LIST, str(obj.id), None,
                 f"{_name(obj)} is not on the campaign's gear list; in a money "
-                f"campaign the GM's list says what gear there is (6E2 p.200)"))
+                f"campaign the GM's list says what gear there is (6E2 p.198)"))
     return on, off
 
 
 def without(doc: dict, hd_ids: set[str]) -> dict:
     """A copy of ``doc`` with those Equipment purchases (and any slot or
     child of one) taken out: what the power limits measure in a money
-    campaign, whose listed gear the GM's list limits instead (6E2 p.200;
+    campaign, whose listed gear the GM's list limits instead (6E2 p.198;
     Peter, 2026-12-01)."""
     import copy
 
@@ -264,7 +264,7 @@ def check(hero, doc: dict, gear: Gear, *, template_provider) -> tuple[list, obje
     """The gear problems on ``hero`` (loaded from ``doc``) under ``gear``,
     and the hero and doc the power limits measure: the build as it is under
     POINTS; under MONEY, the build without its listed gear (the GM's list
-    limits that, 6E2 p.200)."""
+    limits that, 6E2 p.198)."""
     from kirby_cost.builder.verdict import Problem
     from kirby_cost.io.build_json import build_from_json
 
@@ -274,7 +274,7 @@ def check(hero, doc: dict, gear: Gear, *, template_provider) -> tuple[list, obje
         return [Problem(
             Problem.Kind.PAID_GEAR_IN_EQUIPMENT, str(obj.id), None,
             f"{_name(obj)} is a weapon or armor in Equipment; in a points campaign "
-            f"it is a Power bought with points (6E2 p.200)")
+            f"it is a Power bought with points (6E2 p.198)")
             for obj in _top_level_equipment(hero) if _is_weapon_or_armor(obj, hero)
         ], hero, doc
     on, off = listed(hero, doc, gear, template_provider=template_provider)

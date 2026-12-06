@@ -17,10 +17,10 @@ measures. OCV, DCV and SPD are 6E characteristics, so their caps are
 NO DEFAULTS: every field is required; ``limits=()`` says "no limits".
 
 Grounds. A GM may limit Active Points in attacks, amount of defence and of
-Resistant Defence, Combat Values, Damage Classes, DEX, INT and SPD (6E2 273,
+Resistant Defence, Combat Values, Damage Classes, DEX, INT and SPD (6E2 271,
 pointing to the Character Ability Guidelines table, 6E1 35); a ceiling on
 effect rather than points -- DCs, SPD, CV, defences -- is an Effectiveness
-Ceiling (6E2 285). Each kind's measure cites the passage defining what it
+Ceiling (6E2 283). Each kind's measure cites the passage defining what it
 measures.
 """
 from __future__ import annotations
@@ -58,15 +58,15 @@ class Limit:
     #: The characteristic's XMLID for CHARACTERISTIC_MAX; None for any other kind.
     characteristic: str | None
     #: For DAMAGE_CLASSES, the Advantages that count toward an attack's DCs
-    #: -- the GM's call (6E2 100); `BOOK_DAMAGE_ADVANTAGES` is the book's
+    #: -- the GM's call (6E2 98); `BOOK_DAMAGE_ADVANTAGES` is the book's
     #: typical list, () counts none. None for any other kind.
     counts: tuple[DamageAdvantage, ...] | None
-    #: For DAMAGE_CLASSES, whether 6E2 101's doubling guideline binds ("unless
+    #: For DAMAGE_CLASSES, whether 6E2 99's doubling guideline binds ("unless
     #: he rules otherwise, a character cannot more than double the Damage
     #: Classes of his base attack") -- the GM's call. None for any other kind.
     doubling: bool | None
     #: For DAMAGE_CLASSES, the Adding Damage methods the ceiling counts
-    #: (6E2 101; 6E2 285 leaves it to the GM); () counts none, which measures
+    #: (6E2 99; 6E2 283 leaves it to the GM); () counts none, which measures
     #: each purchase by itself. None for any other kind.
     adders: tuple[AddedDamage, ...] | None
 
@@ -95,16 +95,16 @@ class Limit:
                 raise LimitError(
                     "DAMAGE_CLASSES needs the Advantages that count toward "
                     "DCs, a tuple of DamageAdvantage (BOOK_DAMAGE_ADVANTAGES "
-                    "is 6E2 100's typical list; () counts none)")
+                    "is 6E2 98's typical list; () counts none)")
             if not isinstance(self.doubling, bool):
                 raise LimitError(
                     "DAMAGE_CLASSES needs doubling stated, True or False: "
-                    "whether 6E2 101's doubling guideline binds")
+                    "whether 6E2 99's doubling guideline binds")
             if not isinstance(self.adders, tuple) or not all(
                     isinstance(a, AddedDamage) for a in self.adders):
                 raise LimitError(
                     "DAMAGE_CLASSES needs the Adding Damage methods it counts, "
-                    "a tuple of AddedDamage (6E2 101; () counts none)")
+                    "a tuple of AddedDamage (6E2 99; () counts none)")
             if len(set(self.adders)) != len(self.adders):
                 raise LimitError("an Adding Damage method is named twice")
         else:
@@ -177,7 +177,7 @@ def _measured_purchases(hero):
 
 def _active_points(hero, limit, doc, template_provider):
     """Active Points per power: the total cost after Adders and Advantages,
-    before Limitations (6E1 121) -- the engine's oracle-verified
+    before Limitations (6E1 119) -- the engine's oracle-verified
     ``active_cost``."""
     for obj in _measured_purchases(hero):
         yield str(obj.id), "Active Points", obj.active_cost
@@ -186,7 +186,7 @@ def _active_points(hero, limit, doc, template_provider):
 def _characteristic(hero, limit, doc, template_provider):
     """A characteristic's value as the character fights: in his Hero
     identity, so a purchase bought Only In Hero ID counts (`model.activation`).
-    OCV, DCV and SPD are 6E characteristics and are capped this way (6E2 273
+    OCV, DCV and SPD are 6E characteristics and are capped this way (6E2 271
     names Combat Values, DEX, INT and SPD among the things a GM limits).
 
     A characteristic the build does not have (SPD on a Base6E) is refused
@@ -209,7 +209,7 @@ def _defence(xmlid, resistant):
     """A defence measure: a character's PD (or ED) is his natural defence
     supplemented by defences bought as Powers, Resistant Protection among
     them; Resistant Defense is the part of it that also stops Killing BODY
-    (6E2 105; 6E1 26).
+    (6E2 103; 6E1 24).
 
     Read through the functions HD's own sheet is rendered from
     (`DefenseCharacteristic.nonresistant_total` -- HD's name for the WHOLE
@@ -245,7 +245,7 @@ def _parts(obj):
 
 def _damage_classes(hero, limit, doc, template_provider):
     """Damage Classes per attack, at the most each can reach under the
-    Adding Damage methods the limit counts (6E2 101-104;
+    Adding Damage methods the limit counts (6E2 99-102;
     `builder.reachable`, workshop spec §5.2.1). Measured in
     `measure_all`, which also reports what the build's words cannot
     settle; this entry keeps the kind in `_MEASURES`."""

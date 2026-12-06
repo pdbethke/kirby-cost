@@ -1,7 +1,7 @@
 """A Damage Classes limit measures the most one attack can reach.
 
 Workshop spec §5.2.1, plan 1b. Peter, 2026-11-26: his players squeeze every
-point, so Martial Arts and the rest of the Adding Damage rules (6E2 101-104)
+point, so Martial Arts and the rest of the Adding Damage rules (6E2 99-102)
 figure into DCs; "in all things follow the rules and cite".
 
 The book's worked examples are paraphrased, never quoted, with their pages.
@@ -89,13 +89,13 @@ def _problems(doc, provider, limit, kind=Problem.Kind.OVER_LIMIT):
 # -- STR is an attack ---------------------------------------------------------
 
 def test_str_is_a_damage_class_per_five(provider):
-    """6E1 137: 1d6 per 5 STR. STR 50 punches for 10 DCs."""
+    """6E1 135: 1d6 per 5 STR. STR 50 punches for 10 DCs."""
     doc = _str(_empty(provider), 50)
     assert _problems(doc, provider, DC(9, ()))[None] \
         == "Damage Classes 10; the limit is 9"
 
 
-# -- Haymaker (6E2 58, 71; Peter: HTH only) -------------------------------------
+# -- Haymaker (6E2 56, 69; Peter: HTH only) -------------------------------------
 
 def test_a_haymaker_adds_four_to_a_punch(provider):
     doc = _empty(provider)                                   # STR 10: 2 DCs
@@ -111,14 +111,14 @@ def test_a_haymaker_is_hth_and_never_a_ranged_attack(provider):
 
 
 def test_one_maneuver_an_attack(provider):
-    """6E2 71: a Haymaker cannot be combined with another maneuver. With a
+    """6E2 69: a Haymaker cannot be combined with another maneuver. With a
     Martial Strike too, the best is the Haymaker's +4, not +4 and +2."""
     doc = _martial(_empty(provider), MARTIAL_STRIKE)
     assert _problems(doc, provider, DC(5, (A.HAYMAKER, A.MARTIAL)))[None].startswith(
         "Damage Classes 6 (Haymaker with STR")
 
 
-# -- Doubling (6E2 101) ---------------------------------------------------------
+# -- Doubling (6E2 99) ---------------------------------------------------------
 
 def test_doubling_caps_the_stack_at_twice_the_base(provider):
     doc = _empty(provider)                                   # 2 + 4 = 6, doubled cap 4
@@ -128,7 +128,7 @@ def test_doubling_caps_the_stack_at_twice_the_base(provider):
 
 
 def test_a_great_str_cannot_more_than_double_a_small_killing_attack(provider):
-    """6E2 101's Matterhorn: a cheap killing weapon in a strong hand doubles,
+    """6E2 99's Matterhorn: a cheap killing weapon in a strong hand doubles,
     and no more. HKA 1d6 (3 DCs) with STR 60 (+12) is held to 6."""
     doc = _with(_str(_empty(provider), 60), provider, _power("HKA", 1))
     hka = doc["powers"][0]["id"]
@@ -136,7 +136,7 @@ def test_a_great_str_cannot_more_than_double_a_small_killing_attack(provider):
         == "Damage Classes 6 (HKA: base 3 + STR 12); the limit is 5"
 
 
-# -- Martial Arts (6E2 94, 101-102) ---------------------------------------------
+# -- Martial Arts (6E2 92, 99-100) ---------------------------------------------
 
 def test_a_martial_strike_adds_to_str(provider):
     doc = _martial(_empty(provider), MARTIAL_STRIKE)        # STR 10: 2 + 2
@@ -160,7 +160,7 @@ def test_martial_arts_do_not_count_unless_the_gm_counts_them(provider):
 
 
 def test_extra_dcs_add_to_every_maneuver(provider):
-    """6E2 94. Ravel's Joint Lock/Throw (an NND, an attack of its own) goes
+    """6E2 92. Ravel's Joint Lock/Throw (an NND, an attack of its own) goes
     from 2 to 4; a Martial Strike from 10 to 12, on his STR 10 with
     Reinforced String's +30 (an unlimited STR slot) on: STR 40."""
     ravel = to_build_json(load_build(str(require_authored_hdc("Ravel")), format="hdc"))
@@ -178,7 +178,7 @@ def test_ravels_grappling_block_is_not_an_attack(provider):
 
 
 def test_str_then_the_maneuver_on_an_hka_never_str_twice(provider):
-    """6E2 102 (Chan Hseng): the HKA is the base, STR adds, then the
+    """6E2 100 (Chan Hseng): the HKA is the base, STR adds, then the
     maneuver's bonus; STR is not added to the maneuver first. HKA 1d6 (3),
     STR 15 (+3), Martial Strike (+2) is 8, not 11."""
     doc = _martial(_with(_str(_empty(provider), 15), provider, _power("HKA", 1)),
@@ -190,7 +190,7 @@ def test_str_then_the_maneuver_on_an_hka_never_str_twice(provider):
 
 
 def test_a_killing_or_nnd_maneuver_adds_nothing_to_a_weapon(provider):
-    """6E2 101: a maneuver that changes the damage type differentiates; it
+    """6E2 99: a maneuver that changes the damage type differentiates; it
     does not add."""
     nerve = _maneuver("9000000000003", "Nerve Strike", 2, "[NNDDC]", add_str=False)
     doc = _martial(_with(_empty(provider), provider, _power("HKA", 1)), nerve)
@@ -199,7 +199,7 @@ def test_a_killing_or_nnd_maneuver_adds_nothing_to_a_weapon(provider):
 
 
 def test_maneuvers_reach_a_weapon_only_through_a_weapon_element(provider):
-    """6E2 94. A Battle Axe bought as equipment takes no Martial Strike
+    """6E2 92. A Battle Axe bought as equipment takes no Martial Strike
     without an Element for axes."""
     doc = _martial(_with(_empty(provider), provider,
                          Purchase(Kind.EQUIPMENT, "HKA", 1, "Battle Axe", None, (), (), "PD")),
@@ -208,10 +208,10 @@ def test_maneuvers_reach_a_weapon_only_through_a_weapon_element(provider):
     assert axe not in _problems(doc, provider, DC(3, (A.MARTIAL,)))
 
 
-# -- Velocity (6E2 58, 72, 101-102) ------------------------------------------------
+# -- Velocity (6E2 56, 70, 99-100) ------------------------------------------------
 
 def test_the_books_move_through(provider):
-    """6E2 102: Flight 30m, STR 20, a Move Through does 9d6 -- 4 from STR,
+    """6E2 100: Flight 30m, STR 20, a Move Through does 9d6 -- 4 from STR,
     5 from velocity. That is at Combat speed: with no Noncombat movement
     the flier is held to it."""
     doc = _with(_str(_empty(provider), 20), provider,
@@ -221,13 +221,13 @@ def test_the_books_move_through(provider):
 
 
 def test_a_move_through_may_run_at_noncombat_speed(provider):
-    """6E2 72: at Noncombat 60m the same flier does 4 + 10."""
+    """6E2 70: at Noncombat 60m the same flier does 4 + 10."""
     doc = _with(_str(_empty(provider), 20), provider, _power("FLIGHT", 30))
     assert _problems(doc, provider, DC(8, (A.VELOCITY,)))[None].startswith(
         "Damage Classes 14 (Move Through with STR")
 
 
-# -- Combat Skill Levels (6E2 101; 6E1 72) -------------------------------------
+# -- Combat Skill Levels (6E2 99; 6E1 70) -------------------------------------
 
 def _csl(option, levels, name=""):
     return Purchase(Kind.SKILL, "COMBAT_LEVELS", levels, name, option, (), (), None)
@@ -258,10 +258,10 @@ def test_every_authored_character_is_measured_with_every_method(name, provider):
     assert [p for p in verdict.problems if p.kind is Problem.Kind.OVER_LIMIT]
 
 
-# -- What a maneuver or STR can add to (6E2 71, 101) ---------------------------
+# -- What a maneuver or STR can add to (6E2 69, 99) ---------------------------
 
 def test_a_haymaker_adds_to_damage_not_to_a_transform(provider):
-    """6E2 71: a Haymaker adds to the damage of a Normal or Killing Damage
+    """6E2 69: a Haymaker adds to the damage of a Normal or Killing Damage
     attack. A HTH Transform is neither."""
     doc = _with(_empty(provider), provider, Purchase(
         Kind.POWER, "TRANSFORM", 4, "", None,
@@ -289,7 +289,7 @@ def test_a_limited_str_power_is_reported_not_stacked(provider):
     assert "Limited Power" in unmeasured[pump]
 
 
-# -- A framework's points (6E1 401, 404-405, 410, 411, 413) ---------------------
+# -- A framework's points (6E1 399, 402-403, 408, 409, 411) ---------------------
 
 def _framework(doc, row, *, fixed):
     """Everything bought so far as slots of ``row`` (Fixed or Variable)."""
@@ -313,8 +313,8 @@ def _fists_and_flight(provider, *, fixed):
 
 
 def test_slots_of_one_multipower_stack_only_as_far_as_its_reserve(provider):
-    """6E1 405-406: Variable slots split the reserve; the points are
-    allocated once a Phase (6E1 410), so a Move Through's velocity and its
+    """6E1 403-404: Variable slots split the reserve; the points are
+    allocated once a Phase (6E1 408), so a Move Through's velocity and its
     attack share them. Each Flight point is 2m Noncombat, a DC per 3; each
     die of Fists 5 points, so the least of Fists rides the most of Zoom:
     1d6 (5) + STR 2 + 108m / 6, 54m being the least Flight that buys the
@@ -327,7 +327,7 @@ def test_slots_of_one_multipower_stack_only_as_far_as_its_reserve(provider):
 
 
 def test_a_fixed_slot_never_gives_up_points(provider):
-    """6E1 404: a Fixed slot takes its full Active Points. Fists fills the
+    """6E1 402: a Fixed slot takes its full Active Points. Fists fills the
     reserve, so Zoom is never on beside it; he runs instead."""
     doc = _fists_and_flight(provider, fixed=True)
     fists = doc["powers"][1]["id"]
@@ -360,7 +360,7 @@ def test_ravels_armaments_move_through_on_the_form_outside_his_multipower(provid
 
 
 def test_a_vpp_is_measured_as_written_and_reported(provider):
-    """6E1 411: a VPP can build any power up to its Control Cost, so the
+    """6E1 409: a VPP can build any power up to its Control Cost, so the
     slots it holds now are not the most it can reach."""
     doc = _with(_empty(provider), provider, _power("HANDTOHANDATTACK", 6, name="Fists"))
     doc = _framework(doc, {"id": "20", "xmlid": "VPP", "levels": 30,
@@ -395,7 +395,7 @@ def test_str_from_a_slot_is_there_only_while_the_slot_is_on(provider):
 
 
 def test_skill_levels_in_a_slot_count_only_while_they_fit(provider):
-    """Skill Levels bought as a slot are on or off (6E1 405); a 40 reserve
+    """Skill Levels bought as a slot are on or off (6E1 403); a 40 reserve
     holds the Blast 8d6 (40) or the levels, not both."""
     def doc_with(reserve):
         doc = _with(_empty(provider), provider, _power("ENERGYBLAST", 8, name="Bolt"),
@@ -410,10 +410,10 @@ def test_skill_levels_in_a_slot_count_only_while_they_fit(provider):
         "Damage Classes 10 (Bolt: base 8 + CSLs 2; Tricks 80: Bolt 40 + ")
 
 
-# -- Deadly Blow (6E1 115) -------------------------------------------------------
+# -- Deadly Blow (6E1 113) -------------------------------------------------------
 
 def _knife(provider, talent_name):
-    """A 2d6 HKA in an Obvious Accessible Focus (a weapon, 6E2 94) and one
+    """A 2d6 HKA in an Obvious Accessible Focus (a weapon, 6E2 92) and one
     level of Deadly Blow."""
     doc = _with(_empty(provider), provider,
                 _power("HKA", 2, Pick("FOCUS", 0, "OAF"), name="Knife"),
@@ -437,7 +437,7 @@ def test_a_deadly_blow_that_names_neither_hka_nor_rka_is_reported(provider):
 
 
 def test_deadly_blow_in_a_slot_counts_only_while_it_fits(provider):
-    """Bought as a slot, it is on or off (6E1 405): a 30 reserve holds the
+    """Bought as a slot, it is on or off (6E1 403): a 30 reserve holds the
     Knife (30) and nothing else; a 40 one holds both."""
     def doc_with(reserve):
         doc = _knife(provider, "Deadly Blow: HKA")
@@ -452,7 +452,7 @@ def test_deadly_blow_in_a_slot_counts_only_while_it_fits(provider):
 
 
 def test_deadly_blow_bought_for_hkas_adds_nothing_to_an_rka(provider):
-    """6E1 115: bought for HKAs or RKAs; both means buying it twice."""
+    """6E1 113: bought for HKAs or RKAs; both means buying it twice."""
     doc = _with(_empty(provider), provider,
                 _power("RKA", 2, Pick("FOCUS", 0, "OAF"), name="Pistol"),
                 Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: HKA", None, (), (), None))
@@ -461,8 +461,8 @@ def test_deadly_blow_bought_for_hkas_adds_nothing_to_an_rka(provider):
 
 
 def test_deadly_blow_needs_a_weapon_not_a_bare_killing_attack(provider):
-    """6E1 115: "Killing Attacks involving weapons". Claws bought as an HKA
-    with no Focus are not one (6E2 94, R12)."""
+    """6E1 113: "Killing Attacks involving weapons". Claws bought as an HKA
+    with no Focus are not one (6E2 92, R12)."""
     doc = _with(_empty(provider), provider, _power("HKA", 2, name="Claws"),
                 Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: HKA", None, (), (), None))
     claws = doc["powers"][0]["id"]
@@ -470,7 +470,7 @@ def test_deadly_blow_needs_a_weapon_not_a_bare_killing_attack(provider):
 
 
 def test_a_deadly_blow_for_normal_damage_weapons_is_reported(provider):
-    """6E1 115 lets a character define it for Normal Damage weapons
+    """6E1 113 lets a character define it for Normal Damage weapons
     instead; which ones is in its words."""
     doc = _knife(provider, "Deadly Blow: HKA, Normal Damage weapons")
     (talent,) = [t["id"] for t in doc["talents"]]
@@ -478,7 +478,7 @@ def test_a_deadly_blow_for_normal_damage_weapons_is_reported(provider):
     assert "Normal Damage" in unmeasured[talent]
 
 
-# -- Two or more slots on at once (6E1 404-406) -----------------------------------
+# -- Two or more slots on at once (6E1 402-404) -----------------------------------
 
 def _folded(doc):
     """Rows marked as HD marks a power that raises its characteristic."""
@@ -487,7 +487,7 @@ def _folded(doc):
 
 
 def test_every_slot_feeding_one_total_can_be_on_while_the_reserve_holds(provider):
-    """6E1 404: no number limit on slots on at once, only the reserve's
+    """6E1 402: no number limit on slots on at once, only the reserve's
     Active Points. Two +10m Running slots (10 each) beside his own 12m:
     32m, 64m Noncombat, v/6 10, in a 20 reserve; in a 19 one, only one is
     on: 22m, 44m, v/6 7."""
@@ -519,7 +519,7 @@ def test_every_str_slot_adds_while_the_reserve_holds_it(provider):
 
 
 def test_a_str_slot_adds_to_a_killing_attack_beside_it(provider):
-    """6E2 101: STR adds to an HKA, whatever bought it. Knife (30) and a
+    """6E2 99: STR adds to an HKA, whatever bought it. Knife (30) and a
     +20 STR slot HD does not fold into the primary figure (20) in a 50
     reserve: 6 + STR 30's 6."""
     doc = _with(_empty(provider), provider, _power("HKA", 2, name="Knife"),
@@ -531,7 +531,7 @@ def test_a_str_slot_adds_to_a_killing_attack_beside_it(provider):
 
 
 def test_a_str_power_hd_keeps_off_the_primary_figure_is_still_str(provider):
-    """6E2 101: STR adds to an HKA whatever bought it. A +20 STR power in no
+    """6E2 99: STR adds to an HKA whatever bought it. A +20 STR power in no
     framework that HD does not fold into primary STR: STR 30 under the
     Knife (6 + 6), and the power's own punch is that STR, counted once."""
     doc = _with(_empty(provider), provider, _power("HKA", 2, name="Knife"),

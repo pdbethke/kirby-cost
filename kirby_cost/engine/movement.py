@@ -1,23 +1,23 @@
 """The most velocity a character can bring to a Move Through.
 
 Velocity adds damage to movement-based maneuvers (Move By v/10, Move Through
-v/6, 6E2 58), in whole 6m / 10m only (6E2 101). How much a character can bring:
+v/6, 6E2 56), in whole 6m / 10m only (6E2 99). How much a character can bring:
 
 * A Move Through may be done at Noncombat speed, but not with
   Extra-Dimensional Movement, FTL Travel, Teleportation, any MegaScaled
-  movement, or Telekinesis (6E2 72).
-* Velocity builds across Phases (6E2 27), so the most he brings is his
+  movement, or Telekinesis (6E2 70).
+* Velocity builds across Phases (6E2 25), so the most he brings is his
   Noncombat velocity.
 * Noncombat movement is double Combat movement for free; each +5 points
-  doubles it again in one mode (6E1 157). HD records the extra doublings as the
+  doubles it again in one mode (6E1 155). HD records the extra doublings as the
   movement's ``IMPROVEDNONCOMBAT`` adder (LEVELS n is x2^(n+1)) and "no
   Noncombat movement" as the ``NONONCOMBAT`` modifier.
 * A movement bought as a Multipower or VPP slot is there only while the slot
-  holds its share of the framework's points (6E1 404-405, 413), so each
+  holds its share of the framework's points (6E1 402-403, 411), so each
   velocity names the shares it needs (`Velocity.shares`), and a
   characteristic total carrying slots is offered with every set of them the
   frameworks can hold at once.
-* Leaping differs (6E1 245): a Noncombat leap covers its multiple of the
+* Leaping differs (6E1 243): a Noncombat leap covers its multiple of the
   distance, but its duration in Phases equals the number of doublings. Its
   velocity per Phase is that distance over those Phases.
 """
@@ -27,7 +27,7 @@ import itertools
 import math
 from dataclasses import dataclass, field
 
-#: Movement a Move Through may use (6E2 72 names what it may not).
+#: Movement a Move Through may use (6E2 70 names what it may not).
 _MOVES = frozenset({"RUNNING", "SWIMMING", "LEAPING", "FLIGHT", "TUNNELING",
                     "SWINGING", "GLIDING"})
 #: Characteristic movement: its total is read off the sheet, powers included.
@@ -62,7 +62,7 @@ def _has_modifier(obj, xmlid: str) -> bool:
 
 def noncombat_multiplier(obj) -> int:
     """x2 free, doubled per IMPROVEDNONCOMBAT level, x1 with NONONCOMBAT
-    (6E1 157)."""
+    (6E1 155)."""
     if _has_modifier(obj, "NONONCOMBAT"):
         return 1
     for adder in getattr(obj, "assigned_adders", None) or []:
@@ -73,7 +73,7 @@ def noncombat_multiplier(obj) -> int:
 
 def phase_velocity(xmlid: str, combat_meters: float, multiplier: int) -> float:
     """Meters per Phase at Noncombat speed. For Leaping, the distance over
-    the Phases the leap lasts (6E1 245)."""
+    the Phases the leap lasts (6E1 243)."""
     if xmlid == "LEAPING" and multiplier > 1:
         doublings = int(math.log2(multiplier))
         return combat_meters * multiplier / doublings
@@ -96,7 +96,7 @@ def move_through_velocities(hero, *, in_hero_id: bool) -> list[Velocity]:
     shares it needs; none of 0m.
 
     A movement Power counts by its own meters, a Variable slot at each share
-    (6E1 405). Running, Swimming and Leaping count by the characteristic's
+    (6E1 403). Running, Swimming and Leaping count by the characteristic's
     total, at the best multiplier any purchase in it has; when the total
     carries framework slots, it is offered with every set of them that fits
     on at once, each at each of its shares, none included."""
@@ -137,7 +137,7 @@ def move_through_velocities(hero, *, in_hero_id: bool) -> list[Velocity]:
         mine = slots.get(xmlid, [])
         bare = total - sum(float(obj.levels) for obj, _ in mine)
         mult = max(noncombat_multiplier(ch), multipliers.get(xmlid, 0))
-        # Any set of its slots the frameworks hold at once (6E1 404: no
+        # Any set of its slots the frameworks hold at once (6E1 402: no
         # number limit, only the points), each at any of its shares.
         for pick in itertools.product(*[[None] + held for _, held in mine]):
             on = tuple(s for s in pick if s is not None)

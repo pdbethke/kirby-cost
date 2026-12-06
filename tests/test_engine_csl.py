@@ -1,6 +1,6 @@
-"""Which attacks a Combat Skill Level reaches (6E1 72), lifted from kirby-combat.
+"""Which attacks a Combat Skill Level reaches (6E1 70), lifted from kirby-combat.
 
-6E1 72 prices a level by its breadth: with any single attack, a small group,
+6E1 70 prices a level by its breadth: with any single attack, a small group,
 a large group, HTH Combat, Ranged Combat, All Attacks. HD stores no link from a
 narrow level to the attacks it names; the words are in its NAME or its
 OPTION_ALIAS. So a narrow level is matched by those words, and when the words
@@ -103,7 +103,7 @@ def test_powerlads_level_is_read_off_his_build():
     (Breadth.RANGED, False, Reach.NO),
 ])
 def test_one_attack_by_range(breadth, ranged, want):
-    """6E1 72: HTH, Ranged and All reach by the attack's range alone."""
+    """6E1 70: HTH, Ranged and All reach by the attack's range alone."""
     assert reaches(breadth, "", ("Bolt",), ranged) is want
 
 

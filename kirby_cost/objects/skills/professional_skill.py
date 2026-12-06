@@ -22,8 +22,8 @@ class ProfessionalSkill(Skill, xmlid="PROFESSIONAL_SKILL"):
         """Initialize ProfessionalSkill."""
         super().__init__(xmlid or ProfessionalSkill.XMLID)
         self._alias = "PS"
-        # 6E1 p88: "+1 to roll per +1 point". Background Skills cost 1 CP
-        # per +1; Skill.__init__ sets the generic 2.0 (6E1 p63 -- most
+        # 6E1 p86: "+1 to roll per +1 point". Background Skills cost 1 CP
+        # per +1; Skill.__init__ sets the generic 2.0 (6E1 p61 -- most
         # Skills are "3/2"), which is wrong for this family. Knowledge
         # Skill already overrides it; this was its missed neighbour.
         self._level_cost = 1.0

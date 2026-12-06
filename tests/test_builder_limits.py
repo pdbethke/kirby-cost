@@ -79,7 +79,7 @@ def test_limits_are_a_tuple():
 
 
 def test_a_damage_class_limit_states_which_advantages_count():
-    """6E2 100: which Advantages count toward DCs is the GM's decision."""
+    """6E2 98: which Advantages count toward DCs is the GM's decision."""
     with pytest.raises(LimitError, match="DAMAGE_CLASSES needs the Advantages"):
         Limit(Limit.Kind.DAMAGE_CLASSES, 12, None, None, False, ())
     dc = Limit(Limit.Kind.DAMAGE_CLASSES, 12, None, BOOK_DAMAGE_ADVANTAGES, False, ())
@@ -94,7 +94,7 @@ def test_only_a_damage_class_limit_states_advantages():
 
 def test_the_books_list_names_options_and_adders_where_the_book_does():
     """'Usable As Attack' is Usable On Others' UAA option; 'Boostable
-    Charges' is Charges with the Boostable adder (6E2 100)."""
+    Charges' is Charges with the Boostable adder (6E2 98)."""
     assert DamageAdvantage("UOO", "UAA", None) in BOOK_DAMAGE_ADVANTAGES
     assert DamageAdvantage("CHARGES", None, "BOOSTABLE") in BOOK_DAMAGE_ADVANTAGES
     assert DamageAdvantage("ARMORPIERCING", None, None) in BOOK_DAMAGE_ADVANTAGES
@@ -102,14 +102,14 @@ def test_the_books_list_names_options_and_adders_where_the_book_does():
 
 
 def test_megascale_counts():
-    """6E2 100 counts MegaScale only 'in some instances'; Peter, 2026-11-26:
+    """6E2 98 counts MegaScale only 'in some instances'; Peter, 2026-11-26:
     'megascale is often used', so the list counts it and a GM who rules it
     out for an attack trims it."""
     assert DamageAdvantage("MEGASCALE", None, None) in BOOK_DAMAGE_ADVANTAGES
 
 
 def test_a_damage_class_limit_states_doubling_and_its_adders():
-    """6E2 101: doubling is a guideline the GM may overrule; 6E2 285 does
+    """6E2 99: doubling is a guideline the GM may overrule; 6E2 283 does
     not say which Adding Damage methods a ceiling counts. Both are stated."""
     from kirby_cost.builder import AddedDamage
     with pytest.raises(LimitError, match="doubling stated"):

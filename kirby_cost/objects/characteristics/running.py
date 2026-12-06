@@ -21,7 +21,7 @@ class Running(Characteristic, xmlid="RUNNING"):
         """Initialize Running."""
         super().__init__(self.XMLID)
         self._display = "Running"
-        # 6E1 p43: Running, 12m base, 1 Character Point per +1m.
+        # 6E1 p41: Running, 12m base, 1 Character Point per +1m.
         # Was 2.0 -- a 5E rate (5E charged 2 CP per +1"). The error was
         # invisible because a 6E template supplies the correct value and
         # apply_template overwrites this before any cost is computed.

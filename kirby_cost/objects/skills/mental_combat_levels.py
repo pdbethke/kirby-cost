@@ -16,7 +16,7 @@ class MentalCombatLevels(Skill, xmlid="MENTAL_COMBAT_LEVELS"):
     def __init__(self, xmlid: str = None):
         """Initialize MentalCombatLevels."""
         super().__init__(xmlid or MentalCombatLevels.XML_ID)
-        # 6E1 p73: "For 1 Character Point, a character can buy +1" (MCSLs).
+        # 6E1 p71: "For 1 Character Point, a character can buy +1" (MCSLs).
         # Skill.__init__ sets the generic 2.0, which is wrong here.
         self._level_cost = 1.0
     

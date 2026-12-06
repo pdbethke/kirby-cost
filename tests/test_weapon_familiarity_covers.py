@@ -1,4 +1,4 @@
-"""What a character's Weapon Familiarity covers (6E1 p.96): a bought group
+"""What a character's Weapon Familiarity covers (6E1 p.94): a bought group
 covers its kinds, a lone kind covers itself, and four kinds are free to all."""
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def test_two_wf_skills_union(provider, heroic, wf_template):
 
 
 def test_free_kinds_are_the_four_the_book_names(provider, heroic, wf_template):
-    # 6E1 p.96: Clubs, Fist-Loads, Unarmed Combat and Thrown Rocks, free to all.
+    # 6E1 p.94: Clubs, Fist-Loads, Unarmed Combat and Thrown Rocks, free to all.
     assert FREE_KINDS == frozenset({"CLUBS", "FISTLOADS", "UNARMEDCOMBAT", "ROCKS"})
     assert FREE_KINDS <= wf_xmlids(wf_template)
 

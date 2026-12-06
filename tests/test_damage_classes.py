@@ -1,9 +1,9 @@
 """Damage Classes: counting them, turning them back into dice, adding them.
 
-6E2 p.99's Damage Class Table: a Normal Damage DC is 1d6; a Killing Damage
+6E2 p.97's Damage Class Table: a Normal Damage DC is 1d6; a Killing Damage
 DC is 5 Active Points, so 3 DC buy 1d6 and the steps between are +1 and
 1/2d6 (1 DC = +1, 2 DC = 1/2d6, 3 DC = 1d6, 4 DC = 1d6+1, 5 DC = 1 1/2d6).
-6E2 p.101: added damage comes in whole DCs, "regardless of the type of
+6E2 p.99: added damage comes in whole DCs, "regardless of the type of
 damage done".
 
 The defect these replace: `augment_with_str` counted Killing damage in
@@ -22,7 +22,7 @@ def d(full, half=False, plus_one=False, minus_one=False):
     return Dice(full=full, half=half, plus_one=plus_one, minus_one=minus_one)
 
 
-# ── the Killing column of 6E2 p.99 ──────────────────────────────────────────
+# ── the Killing column of 6E2 p.97 ──────────────────────────────────────────
 
 KILLING_LADDER = [
     (1, d(0, plus_one=True)),
@@ -56,7 +56,7 @@ def test_the_minus_one_rung_is_the_same_dc_as_the_half_die():
 def test_normal_damage_is_a_die_per_dc():
     assert dice_for(5, NORMAL) == d(5)
     assert damage_classes(d(5), NORMAL) == 5
-    # A half die on Normal Damage is not a Damage Class (6E2 p.101: there is
+    # A half die on Normal Damage is not a Damage Class (6E2 p.99: there is
     # no such thing as half a DC).
     assert damage_classes(d(3, half=True), NORMAL) == 3
 
@@ -74,7 +74,7 @@ def test_an_unknown_damage_type_is_refused():
         damage_classes(d(3), "nnd")
 
 
-# ── 6E2 p.101's worked example ──────────────────────────────────────────────
+# ── 6E2 p.99's worked example ──────────────────────────────────────────────
 
 def test_a_martial_strike_takes_a_3d6_club_to_5d6():
     assert add_damage_classes(d(3), NORMAL, 2) == d(5)
@@ -92,7 +92,7 @@ def test_adding_nothing_changes_nothing():
     assert add_damage_classes(d(1, plus_one=True), KILLING, 0) == d(1, plus_one=True)
 
 
-# ── STR on a Killing attack (6E1 p.137, 6E2 p.99) ──────────────────────────
+# ── STR on a Killing attack (6E1 p.135, 6E2 p.99) ──────────────────────────
 
 @pytest.mark.parametrize("strength,expected", [
     (0, d(1)),

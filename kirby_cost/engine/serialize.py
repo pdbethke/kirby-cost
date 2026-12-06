@@ -187,7 +187,7 @@ class SerializationMixin:
             value = getattr(self, flag, None)
             if value is not None:
                 d[flag] = bool(value)
-        # Which pool the power draws END from (6E1 p.207). HD writes
+        # Which pool the power draws END from (6E1 p.205). HD writes
         # USE_END_RESERVE="Yes" only on a power that runs off a Reserve, so
         # it is emitted only when True. It was dropped here while the .hdc
         # writer kept it, so a stored build spent every power's END from

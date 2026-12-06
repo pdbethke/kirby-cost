@@ -11,7 +11,7 @@ anyone noticing.
 
 v1 knows exactly one condition: a purchase limited to the character's Hero
 identity (the OIHID limitation, printed "Only In Alternate Identity"; the
-Limitation is described at 6E1 p.386, and the book's own index names that
+Limitation is described at 6E1 p.384, and the book's own index names that
 page). It restricts a power to one of the character's two identities, so a
 character out of costume simply does not have it. Focus limitations, charges
 and activation rolls fit the same shape and are deliberately NOT implemented —
@@ -161,7 +161,7 @@ def contribution_from_purchase(obj) -> "Contribution | None":
 def contribution_from_held_slot(obj) -> "Contribution | None":
     """What a characteristic bought in a power framework's slot adds while
     the slot holds ``obj`` --- the purchase at the share of the reserve its
-    allocation gives it (6E1 p.404-406): the purchase itself at full, or the
+    allocation gives it (6E1 p.402-404): the purchase itself at full, or the
     re-levelled copy `engine.allocation.levels_within` priced.
 
     The one difference from `contribution_from_purchase`: HD's

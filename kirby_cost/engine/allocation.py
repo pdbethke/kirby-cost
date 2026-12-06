@@ -1,12 +1,12 @@
 """Price a power at a smaller allocation of a Multipower reserve.
 
-6E1 p.405-406: a Multipower slot may be bought at less than its full
+6E1 p.403-404: a Multipower slot may be bought at less than its full
 allocation, and the slot then holds as many levels as fit in the points
 given (Drain 6d6 at 40 points is 4d6; a 12d6 Blast in a 20-point share is
 4d6; Flight 50m with Reduced Endurance in 30 points is 24m, the +1/4
 paid out of the allocation).  The slot's own Advantages stay on the power
 and are priced in; the reserve's Advantages are skipped by the cost engine
-(``cost.py``, 6E1 p.407), and ``parent`` is kept so that stays true.
+(``cost.py``, 6E1 p.405), and ``parent`` is kept so that stays true.
 
 Cost always comes from the engine: each candidate is a re-levelled COPY
 whose ``active_cost`` is read live.  The copy owns its modifier and adder
@@ -53,7 +53,7 @@ def _clone(node):
 
 
 # Resistant Protection (FORCEFIELD) is bought as a split across these fields;
-# ``levels`` is their sum.  6E1 p.406 (the worked example): 9 points into 15 PD/15 ED
+# ``levels`` is their sum.  6E1 p.404 (the worked example): 9 points into 15 PD/15 ED
 # gives 3 PD/3 ED.
 _SPLIT_FIELDS = ("pd_levels", "ed_levels", "md_levels", "powd_levels")
 
@@ -88,7 +88,7 @@ def _steps(power) -> list[LevelFit]:
             and any(a.xmlid in _HALF_ADDERS for a in power.assigned_adders)):
         # Bought as 0 levels plus a +1/2d6 / +1 pip adder (a 1/2d6 killing
         # attack): there is no whole die to step, so the slot is nothing or
-        # as bought (6E1 p.405: any share from 0 to its Active Points).
+        # as bought (6E1 p.403: any share from 0 to its Active Points).
         return [_fit(power, 0, True), _fit(power, 0, False)]
     if not power.level_cost or not (power.levels or 0) > 0:
         raise NotLadderable(
@@ -182,7 +182,7 @@ def step_display(power, *, hero) -> str:
     """What ``power`` reads as, in HD's own words: its name and its damage
     display (``Blast 6d6``, ``Flight 30m``, ``Power Defense 5 points``);
     for a power bought as a defence split its levels (``Resistant
-    Protection 3 PD/3 ED``, 6E1 p.406); for a characteristic its signed
+    Protection 3 PD/3 ED``, 6E1 p.404); for a characteristic its signed
     levels (``+5 PD``), as HD's column 2 writes them; for Skill Levels or a
     Talent bought in a slot, HD's column-2 words without the name or
     Limitations (``+1 with Block``).
@@ -248,7 +248,7 @@ def _step_display(power) -> str:
     return " ".join(p for p in parts if p)
 
 
-# -- Which slots can be on together (6E1 401, 404-405, 410, 411, 413) ---------
+# -- Which slots can be on together (6E1 399, 402-403, 408, 409, 411) ---------
 
 @dataclass(frozen=True)
 class Share:
@@ -275,8 +275,8 @@ def _framework(obj):
 
 def pool_of(obj) -> int | None:
     """The points ``obj``'s framework can have on at once: a Multipower's
-    reserve, its base cost before Advantages (6E1 404); a VPP's Pool, in
-    Real Points (6E1 411). None when ``obj`` is in neither."""
+    reserve, its base cost before Advantages (6E1 402); a VPP's Pool, in
+    Real Points (6E1 409). None when ``obj`` is in neither."""
     from kirby_cost.objects.frameworks.vpp import VariablePowerPool
 
     fw = _framework(obj)
@@ -292,12 +292,12 @@ def shares(slot, *, hero) -> list[Share]:
     ascending; [] when it is in no Multipower or VPP.
 
     * A Fixed Multipower slot is always allocated its full Active Points
-      (6E1 404).
+      (6E1 402).
     * A Variable one may be given any share up to them, and holds what
-      that share buys (6E1 405): one share per step of `ladder` above
+      that share buys (6E1 403): one share per step of `ladder` above
       nothing. A slot with no steps (Skill Levels, a Compound Power) is on
       as bought.
-    * A VPP power is in the Pool at its Real Points, as built (6E1 413).
+    * A VPP power is in the Pool at its Real Points, as built (6E1 411).
 
     ``hero`` as for `ladder`.
     """
@@ -308,7 +308,7 @@ def shares(slot, *, hero) -> list[Share]:
     fw = _framework(slot)
     if fw is None:
         return []
-    # .5 rounds in the character's favour (6E1 14): a smaller share.
+    # .5 rounds in the character's favour (6E1 12): a smaller share.
     if isinstance(fw, VariablePowerPool):
         return [Share(fw, slot, round_half_down(slot.real_cost_pre_list), slot)]
     full = Share(fw, slot, round_half_down(slot.active_cost), slot)
@@ -328,14 +328,14 @@ def shares(slot, *, hero) -> list[Share]:
 
 def fits(on) -> bool:
     """Whether the shares ``on`` can all be on at once: per framework, their
-    points within its reserve or Pool (6E1 404-405, 413). Slots of different
-    frameworks never compete (6E1 401). A slot named twice is one slot, so
-    it must be named at one share (6E1 410: allocated once a Phase)."""
+    points within its reserve or Pool (6E1 402-403, 411). Slots of different
+    frameworks never compete (6E1 399). A slot named twice is one slot, so
+    it must be named at one share (6E1 408: allocated once a Phase)."""
     allocated: dict[int, int] = {}
     for share in on:
         held = allocated.setdefault(id(share.slot), share.points)
         if held != share.points:
-            # One slot, one allocation a Phase (6E1 410).
+            # One slot, one allocation a Phase (6E1 408).
             return False
     used: dict[int, int] = {}
     seen: set[int] = set()

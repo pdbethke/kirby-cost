@@ -74,7 +74,7 @@ def test_replace_raises_strength_and_the_engine_prices_it(ravel):
     stronger["levels"] = 10
     out = apply(ravel, [Replace(STR_ID, stronger)])
     assert _find(out, STR_ID)["levels"] == 10
-    assert _total(out) == _total(ravel) + 10      # STR is 1 point a level (6E1 p.37)
+    assert _total(out) == _total(ravel) + 10      # STR is 1 point a level (6E1 p.40)
 
 
 def test_add_buys_a_skill(ravel):

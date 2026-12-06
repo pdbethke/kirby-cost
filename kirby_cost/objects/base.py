@@ -1321,8 +1321,8 @@ class GenericObject(CostMixin, ModifierMixin, XMLAttrsMixin,
         Sight (-1) reaches. Ask THIS, not `range`: `range` is the template's
         word for whether the power is ranged by DEFAULT (HD `getRange`), so a
         No Range power bought with Ranged (+1/2) still says "No" there.
-        6E1 p.132: Ranged (+1/2) gives a No Range power Standard Range; Aid
-        (6E1 p.169) and Healing (6E1 p.234) are such powers.
+        6E1 p.130: Ranged (+1/2) gives a No Range power Standard Range; Aid
+        (6E1 p.167) and Healing (6E1 p.232) are such powers.
         """
         return self.range_value != 0
 
@@ -1490,7 +1490,7 @@ class GenericObject(CostMixin, ModifierMixin, XMLAttrsMixin,
         the slot's own list object, its parent and ``list_mod_check`` are
         restored in ``finally``, even if an ``included()`` raises.
 
-        HD rule, no page (6E1 p.395's framework rules say a Multipower's
+        HD rule, no page (6E1 p.393's framework rules say a Multipower's
         common modifiers apply to every slot; the legality check itself is
         HD's, not the book's).
         """

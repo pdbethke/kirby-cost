@@ -35,9 +35,9 @@ from kirby_cost.objects.characteristics.swimming import Swimming
 # Expressed as cost-per-metre so the assertion does not depend on how a given
 # class splits the ratio between _level_cost and _level_value.
 MOVEMENT_COST_PER_METRE = {
-    Running: (1.0, "6E1 p43: Running, 1 Character Point per +1m"),
-    Swimming: (0.5, "6E1 p43: Swimming, 1 Character Point per +2m"),
-    Leaping: (0.5, "6E1 p43: Leaping, 1 Character Point per +2m"),
+    Running: (1.0, "6E1 p41: Running, 1 Character Point per +1m"),
+    Swimming: (0.5, "6E1 p41: Swimming, 1 Character Point per +2m"),
+    Leaping: (0.5, "6E1 p41: Leaping, 1 Character Point per +2m"),
 }
 
 
@@ -64,7 +64,7 @@ def test_movement_class_default_matches_the_rulebook(cls, expected, citation):
 
 
 def test_movement_base_values_match_the_rulebook():
-    """6E1 p43: Running 12m, Swimming 4m, Leaping 4m.
+    """6E1 p41: Running 12m, Swimming 4m, Leaping 4m.
 
     Guards the other half of the same table. Leaping derives its base value
     from STR rather than carrying a flat one, so it is checked separately
@@ -83,36 +83,36 @@ def test_movement_base_values_match_the_rulebook():
         tmpl = provider.get_template_data(xmlid)
         assert tmpl is not None, f"{xmlid} is missing from the template"
         assert tmpl.base_value == base, (
-            f"{xmlid} base_value is {tmpl.base_value}, 6E1 p43 says {base}m"
+            f"{xmlid} base_value is {tmpl.base_value}, 6E1 p41 says {base}m"
         )
 
 
 # ── Skill-family defaults ────────────────────────────────────────────────
 #
 # The generic Skill default of 2 CP per +1 is CORRECT and confirmed by the
-# master skills table (6E1 p63: most Skills are "3/2" -- base 3, +1 costs 2).
+# master skills table (6E1 p61: most Skills are "3/2" -- base 3, +1 costs 2).
 # But two families cost 1 CP per +1 and inherited the generic 2.0 anyway.
 # Knowledge Skill already sets 1.0; these were its missed neighbours.
 
 def test_professional_skill_level_cost():
-    """6E1 p88: '2 character points for an 11- roll ... +1 to roll per +1 point'."""
+    """6E1 p86: '2 character points for an 11- roll ... +1 to roll per +1 point'."""
     from kirby_cost.objects.skills.professional_skill import ProfessionalSkill
 
     o = ProfessionalSkill()
     assert o._level_cost == 1.0, (
-        f"ProfessionalSkill._level_cost is {o._level_cost}; 6E1 p88 says +1 to "
+        f"ProfessionalSkill._level_cost is {o._level_cost}; 6E1 p86 says +1 to "
         "roll costs +1 point. 2.0 is the generic Skill rate, inherited by "
         "mistake -- Background Skills cost 1 CP per +1."
     )
 
 
 def test_mental_combat_skill_level_cost():
-    """6E1 p73: 'For 1 Character Point, a character can buy +1 ...' (MCSLs)."""
+    """6E1 p71: 'For 1 Character Point, a character can buy +1 ...' (MCSLs)."""
     from kirby_cost.objects.skills.mental_combat_levels import MentalCombatLevels
 
     o = MentalCombatLevels()
     assert o._level_cost == 1.0, (
-        f"MentalCombatLevels._level_cost is {o._level_cost}; 6E1 p73 says 1 "
+        f"MentalCombatLevels._level_cost is {o._level_cost}; 6E1 p71 says 1 "
         "Character Point per +1."
     )
 
@@ -125,7 +125,7 @@ def test_resource_pool_perk_rate():
 
     The rate varies by category (Vehicle/Base and Follower/Contact are 1 CP
     for 2), so the class default is the Equipment Points rate -- the most
-    common category per APG p196 -- and the template supplies the others.
+    common category per APG p194 -- and the template supplies the others.
     """
     from kirby_cost.objects.perks.resource_pool import ResourcePool
 

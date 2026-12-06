@@ -3,9 +3,9 @@
 Hero Designer's own figure (``LoadedHero.hero_designer_points_left``,
 ``hdc_loader.py``) adds Complications to the pool. 6E does not —
 
-- 6E1 p.30: falling short of the campaign's Matching Complications target
+- 6E1 p.28: falling short of the campaign's Matching Complications target
   reduces Total Points 1:1; taking MORE than the target buys nothing extra.
-- 6E1 p.269: the campaign's Total Points figure (HDC ``BASE_POINTS``)
+- 6E1 p.267: the campaign's Total Points figure (HDC ``BASE_POINTS``)
   ALREADY INCLUDES the matching complications.
 
 ``complications_shortfall`` / ``spendable_points`` / ``points_unspent``
@@ -91,7 +91,7 @@ def test_a_character_with_no_complications_loses_the_whole_target(tmp_path):
     """Power Lad with his Complications stripped, loaded live. Took 0 of a
     120-point Matching Complications target: the whole 120 comes off
     spendable_points, on top of whatever total_points already spent — 6E1
-    p.30's "every 1 point short reduces Total Points by 1" taken to its
+    p.28's "every 1 point short reduces Total Points by 1" taken to its
     floor."""
     from lxml import etree
     from tests.corpus import require_authored_hdc
@@ -124,7 +124,7 @@ def test_shortfall_costs_one_for_one_below_the_target():
 
 def test_excess_complications_grant_nothing():
     """Taking MORE than the target must not raise spendable_points above the
-    at-target figure — 6E1 p.30's parenthetical, the half of the rule most
+    at-target figure — 6E1 p.28's parenthetical, the half of the rule most
     likely to be implemented as if surplus complications paid out."""
     at_target = _hand_built(base_points=200, disad_points=50, experience=0,
                              taken=50, spent=100)

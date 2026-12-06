@@ -79,7 +79,7 @@ def test_extract_costs_recosts_a_prebuilt_hero():
 
 
 def test_the_points_left_are_the_6e_pool():
-    """6E1 p.30, p.269: Total Points (``base_points``) already include the
+    """6E1 p.28, p.267: Total Points (``base_points``) already include the
     Matching Complications; falling short of them costs 1 for 1. MINIMAL took
     none of its 75, so it has 400 - 75 = 325 to spend and 295 left after its
     30 of STR. The result used to add the 75 on top instead (475 - 30 = 445),
