@@ -614,12 +614,10 @@ class LoadedHero:
     def complications_shortfall(self) -> float:
         """Points lost for under-taking the campaign's Matching Complications.
 
-        HERO System 6th Edition, Volume 1, p.28: "You can take fewer points'
-        worth of Complications if you want, but every 1 Character Point by
-        which you don't meet the Matching Complications amount reduces your
-        character's Total Points by 1. (You can select more Complications
-        than are required if you want them for your character, but they
-        don't provide you with extra Character Points to spend.)"
+        HERO System 6th Edition, Volume 1, p.28: a character may take fewer
+        points of Complications than the campaign's Matching Complications
+        amount, but each point short lowers Total Points by 1; taking more
+        than required is allowed and earns no extra points to spend.
 
         ``disad_points`` is the campaign's Matching Complications target
         (HDC ``DISAD_POINTS``); ``disads_used`` is what the character
@@ -632,9 +630,9 @@ class LoadedHero:
     def spendable_points(self) -> float:
         """The 6E point pool: Total Points minus any Complications shortfall.
 
-        HERO System 6th Edition, Volume 1, p.267 describes a "Standard
-        Superheroic character (400 Total Points, including 75 points' worth
-        of Matching Complications)" — in 6E, ``base_points`` (HDC
+        HERO System 6th Edition, Volume 1, p.267 gives the standard
+        Superheroic character 400 Total Points, 75 of them Matching
+        Complications, counted inside the total. So in 6E, ``base_points`` (HDC
         ``BASE_POINTS``) already IS the campaign's Total Points figure,
         inclusive of the matching complications. Complications do not add to
         it (contrast ``hero_designer_points_left`` above, which adds them
