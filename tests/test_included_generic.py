@@ -252,7 +252,7 @@ def test_cannot_escape_with_teleport_allows_only_barriers_and_entangles():
 
 def test_hole_in_the_middle_needs_an_area_affecting_ability():
     """HoleInTheMiddle.java:77-90 -- the port was a `return ""` stub with the
-    rule commented out. 6E1 p.337: the Advantage gives an area-affecting power
+    rule commented out. 6E1 p.335: the Advantage gives an area-affecting power
     a safe zone at its centre. HD deviates in reach: it tests the object's own
     TARGET=HEX, so a power made area-affecting by the Area Of Effect Advantage
     (whose base TARGET is still DCV) is refused."""
@@ -619,7 +619,7 @@ def test_an_entangle_neither_damages_nor_does_body():
 
 
 def test_linked_refuses_when_the_hero_has_nothing_to_link_to():
-    """Linked (6E1 p.384) needs another ability on the character; HD's
+    """Linked (6E1 p.383) needs another ability on the character; HD's
     message names that (Linked.java:182-190). Prototype matrix cell
     LINKED-on-LEAPING carries the blank-hero verdict."""
     from tests.matrix_support import blank_hero_context, cells, template_modifier, template_power
@@ -678,7 +678,7 @@ def test_double_endurance_cost_needs_an_end_reserve_on_the_hero():
 
 
 def test_affects_physical_world_needs_desolidification_on_the_hero():
-    """6E1 p.384-385: Affects Physical World only makes sense on a
+    """6E1 p.192: Affects Physical World only makes sense on a
     character who has Desolidification (AffectsPhysicalWorld.java:64-68)."""
     from kirby_cost.core.context import EngineContext
     from tests.matrix_support import (blank_hero_context, cells, sink_hero,
@@ -698,7 +698,7 @@ def test_affects_physical_world_needs_desolidification_on_the_hero():
 
 
 def test_not_through_mind_link_needs_mind_link_on_the_hero():
-    """6E1 p.260: Not Through Mind Link only makes sense on a character who
+    """6E1 p.153: Not Through Mind Link only makes sense on a character who
     has Mind Link (NotThroughMindLink.java:52)."""
     from kirby_cost.core.context import EngineContext
     from tests.matrix_support import (blank_hero_context, cells, sink_hero,

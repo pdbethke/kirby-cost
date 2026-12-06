@@ -276,7 +276,7 @@ def test_a_talent_pays_its_base_and_its_adders(ravel, template):
 
 def test_str_minimum_carries_its_number(template):
     """HD records a weapon's STR Minimum as the band option plus its number as
-    the option's alias (6E1 p.347); a reload must give both back."""
+    the option's alias (6E2 p.199); a reload must give both back."""
     # STRMINIMUM is defined by the Heroic template, not Main6E: buy against
     # the chain the build's own template names.
     chain = template.for_template(Template.HEROIC.value)
