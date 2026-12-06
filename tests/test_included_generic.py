@@ -350,7 +350,7 @@ def test_persistent_asks_the_template_edition_and_the_duration_field():
     which is None everywhere, so every 6E branch took its 5E form and refused
     any power costing END outright. It also collapsed the last two checks into
     an unreachable tangle; Java tests the effective duration OR the DURATION
-    field (getOrigDuration). 6E1 p.332 (Persistent): a Persistent Power must
+    field (getOrigDuration). 6E1 p.334 (Persistent): a Persistent Power must
     not cost END to activate; HD agrees, and in 6E allows Costs END To
     Maintain."""
     mod = template_modifier("PERSISTENT")

@@ -57,7 +57,7 @@ def test_equipment_does_not_leak_into_total_points() -> None:
     """THE guard.
 
     HD's Equipment tab is by definition for gear "that does not cost
-    Character Points" (Hero Designer Documentation p14); 6E1 p32 says the
+    Character Points" (Hero Designer Documentation p10); 6E1 p32 says the
     same for Heroic campaigns. So equipment must load into its own list and
     leave the character's spent points exactly where they were.
 

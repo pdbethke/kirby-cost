@@ -92,7 +92,7 @@ def test_adding_nothing_changes_nothing():
     assert add_damage_classes(d(1, plus_one=True), KILLING, 0) == d(1, plus_one=True)
 
 
-# ── STR on a Killing attack (6E1 p.135, 6E2 p.99) ──────────────────────────
+# ── STR on a Killing attack (6E1 p.242, 6E2 p.99) ──────────────────────────
 
 @pytest.mark.parametrize("strength,expected", [
     (0, d(1)),

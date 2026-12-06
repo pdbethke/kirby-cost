@@ -19,7 +19,7 @@ KILLING = "killing"
 
 
 def str_damage_classes(strength: int) -> int:
-    """Damage Classes a given STR contributes: one per 5 points (6E1 p135)."""
+    """Damage Classes a given STR contributes: one per 5 points (6E1 p43)."""
     return max(strength, 0) // 5
 
 
@@ -108,7 +108,7 @@ def add_damage_classes(dice: Dice, damage_type: str, added: int) -> Dice:
 
 
 def augment_with_str(dice: Dice, damage_type: str, strength: int) -> Dice:
-    """An attack's dice after adding STR (6E1 p.135, 6E2 p.99).
+    """An attack's dice after adding STR (6E1 p.43, 6E2 p.99).
 
       * Each full 5 STR adds 1 Damage Class (6E2 p.99: "a full 5 extra
         points of STR ... to get +1 DC").

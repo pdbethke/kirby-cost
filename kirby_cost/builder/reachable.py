@@ -318,7 +318,7 @@ class _Reacher:
         # An HA counts as STR damage (6E2 99); an unlimited STR power's STR
         # is in the character's (`self.strengths`), so only what it adds
         # beyond its STR (an Advantage, say) is its own: its levels / 5 come
-        # off (STR is a point a point, 6E1 135).
+        # off (STR is a point a point, 6E1 40).
         if strength:
             dcs -= float(power.levels) / 5.0
         stacks_on_str = ha or strength

@@ -164,7 +164,7 @@ class Leaping(Characteristic, xmlid="LEAPING"):
 
         A leap has two distances, and the rules relate them: "All characters
         have a base forward leap of 4m and a base upward leap of 2m (half the
-        forward leap)" (6E Volume 2, p30). Primary and secondary are shown
+        forward leap)" (6E Volume 2, p28). Primary and secondary are shown
         slashed when they disagree, which happens when a power boosts only one
         of them.
         """

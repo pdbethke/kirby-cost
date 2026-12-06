@@ -22,7 +22,7 @@ from kirby_cost.objects.characteristics.running import Running
 from kirby_cost.objects.characteristics.swimming import Swimming
 
 
-# HERO System 6th Edition Volume 1, p43:
+# HERO System 6th Edition Volume 1, p41:
 #
 #   "All characters can Run up to 12m in a Phase, Swim up to 4m, and Leap up
 #    to 4m forward."

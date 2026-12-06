@@ -89,7 +89,7 @@ def _problems(doc, provider, limit, kind=Problem.Kind.OVER_LIMIT):
 # -- STR is an attack ---------------------------------------------------------
 
 def test_str_is_a_damage_class_per_five(provider):
-    """6E1 135: 1d6 per 5 STR. STR 50 punches for 10 DCs."""
+    """6E1 43: 1d6 per 5 STR. STR 50 punches for 10 DCs."""
     doc = _str(_empty(provider), 50)
     assert _problems(doc, provider, DC(9, ()))[None] \
         == "Damage Classes 10; the limit is 9"

@@ -1490,7 +1490,7 @@ class GenericObject(CostMixin, ModifierMixin, XMLAttrsMixin,
         the slot's own list object, its parent and ``list_mod_check`` are
         restored in ``finally``, even if an ``included()`` raises.
 
-        HD rule, no page (6E1 p.393's framework rules say a Multipower's
+        HD rule, no page (6E1 p.401's framework rules say a Multipower's
         common modifiers apply to every slot; the legality check itself is
         HD's, not the book's).
         """

@@ -1241,7 +1241,7 @@ class HDCLoader:
         # Equipment loads into its OWN list, never into hero.powers, because
         # total_points (the Java meta loop) must not count it. HD's Equipment
         # tab is by definition for gear "that does not cost Character Points"
-        # (Hero Designer Documentation p14); 6E1 p32 says the same for Heroic
+        # (Hero Designer Documentation p10); 6E1 p32 says the same for Heroic
         # campaigns. The item still carries its engine-computed real_cost --
         # the item has a cost, the character just does not pay it.
         hero.equipment = self._load_powers_section(root, "EQUIPMENT")

@@ -1,7 +1,7 @@
 """Skill.roll_value — the roll a characteristic-based Skill prints.
 
     Base skill roll = 9 + (characteristic/5) or less ... standard rounding
-    rules apply.                                  — 6E Volume 1, p57
+    rules apply.                                  — 6E Volume 1, p55
 
 The port of ``getRollValue`` was a faithful transcription of the Java, and it
 still printed the wrong roll for every characteristic-based skill in the

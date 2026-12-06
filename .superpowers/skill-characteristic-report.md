@@ -98,7 +98,7 @@ Three files, plus one test-side and one doc-side follow-on.
 
 The tests are built on `tests/fixtures/authored/Ravel.json`, which ships with
 the repo, so they run publicly. No rulebook prose is reproduced; 6E1 p55 and
-p15 are cited and paraphrased.
+p13 are cited and paraphrased.
 
 **Deliberately not asserted.** Ravel's DEX comes from a power carrying OIHID,
 which this engine does not model, so no DEX-based skill is used here. His
