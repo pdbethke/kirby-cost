@@ -5,6 +5,7 @@
 ### Added — `kirby_cost.builder.vpp_restriction` (0.14.0, local, not published)
 - **`permits(PoolRestriction, frozenset[SpecialEffect]) -> bool`**: whether a power's special effects fit a Variable Power Pool's restriction (6E1 p.408-413; the class-of-powers Limitation on the Control Cost, 6E1 p.410). `SpecialEffect.of(text)` folds case and space (a space inside becomes a hyphen, as kirby-api's `_norm`) and refuses a blank.
 - Three named states: `PoolRestriction.unrestricted()` takes anything; `limited_to(effects)` needs an effect in common (an unlabelled power fails); `unlabelled()` raises `RestrictionUnknown`. Replaces kirby-api's fail-open `intersects`, where an empty allowed-set (including one a generation outage left empty) read as unrestricted. The check was lost with kirby-api's reconfigure driver (70ad60f); kirby-api lift plan R17.
+- Whether a pool is limited is the build's to say, not a model's: `limits_to_a_class(modifiers)` is true when the pool carries a class Limitation (`CLASS_LIMITATIONS`: `LIMITEDPOWER`, Hero Designer having no VPP-only Limitation). `restriction_for(*, pool_is_limited, effects)`: not limited is unrestricted; limited is `limited_to(effects)`, or `unlabelled()` when no effect was named (never unrestricted).
 
 - Docs and comments only: book cites now name the PRINTED page of the book. Earlier released notes below used the codex's PDF page numbers (printed + 2 for 6E1/6E2, +1 for the Equipment Guide), so a page in an older entry may be two higher than the printed one.
 

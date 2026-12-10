@@ -21,17 +21,34 @@ generation outage) could conjure anything. Here the three states are named
   `RestrictionUnknown`; nothing reads it as either of the others. Cost: such
   a pool cannot be reconfigured until it is labelled.
 
+Whether a pool is limited at all is a fact of the build, not something to ask
+a model: `limits_to_a_class` reads it from the pool's own modifiers. The
+template has no Limitation reserved for Variable Power Pools (its VPP-only
+modifiers are Advantages: Half/Zero-Phase change, No Skill Roll), so Hero
+Designer records the class limitation of 6E1 p.410 as the general Limited
+Power Limitation (XMLID ``LIMITEDPOWER``) on the pool, its alias naming the
+class. `restriction_for` then joins the two answers: an unlimited pool is
+unrestricted whatever its labels say; a limited one is limited to its labels,
+or UNLABELLED when it has none (never unrestricted).
+
 Objects, not strings: a special effect is a `SpecialEffect`, folded once, at
 the edge (lower case, stripped, a space inside made a hyphen), so "Fire Heat "
 and "fire-heat" are one effect.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
+from typing import Protocol
 
-__all__ = ["PoolRestriction", "RestrictionState", "RestrictionUnknown", "SpecialEffect",
-           "permits"]
+__all__ = ["CLASS_LIMITATIONS", "PoolRestriction", "RestrictionState", "RestrictionUnknown",
+           "SpecialEffect", "limits_to_a_class", "permits", "restriction_for"]
+
+#: The XMLIDs of a Limitation that, on a pool, narrows it to a class of powers
+#: (6E1 p.410). Hero Designer has no VPP-only one; the general Limited Power
+#: Limitation carries it.
+CLASS_LIMITATIONS = frozenset({"LIMITEDPOWER"})
 
 
 def _fold(text: str) -> str:
@@ -128,3 +145,37 @@ def permits(restriction: PoolRestriction, proposed: frozenset[SpecialEffect]) ->
     if restriction.state is RestrictionState.UNRESTRICTED:
         return True
     return bool(restriction.effects & proposed)
+
+
+class HasXmlid(Protocol):
+    """A modifier: a loaded one, a build-doc row, a stored row. Only its XMLID is read."""
+    xmlid: str
+
+
+def limits_to_a_class(modifiers: Iterable[HasXmlid]) -> bool:
+    """Whether a pool whose modifiers are ``modifiers`` carries a Limitation
+    narrowing it to a class of powers (6E1 p.410; `CLASS_LIMITATIONS`)."""
+    found = False
+    for modifier in modifiers:
+        xmlid = getattr(modifier, "xmlid", None)
+        if not isinstance(xmlid, str):
+            raise TypeError(f"a modifier carries its XMLID, not {modifier!r}")
+        found = found or xmlid.upper() in CLASS_LIMITATIONS
+    return found
+
+
+def restriction_for(*, pool_is_limited: bool,
+                    effects: frozenset[SpecialEffect]) -> PoolRestriction:
+    """A pool's restriction from what the build says (``pool_is_limited``,
+    `limits_to_a_class`) and the special effects its class was read as. Not
+    limited: unrestricted, whatever the effects. Limited: limited to the
+    effects, or UNLABELLED when there are none (a class nobody could name is
+    not "any power")."""
+    if not isinstance(pool_is_limited, bool):
+        raise TypeError(f"pool_is_limited is a bool, not {pool_is_limited!r}")
+    _effects(effects)
+    if not pool_is_limited:
+        return PoolRestriction.unrestricted()
+    if not effects:
+        return PoolRestriction.unlabelled()
+    return PoolRestriction.limited_to(effects)
