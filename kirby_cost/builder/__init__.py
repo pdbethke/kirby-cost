@@ -23,6 +23,9 @@ the same thing (Peter, 2026-11-25).
 
 5. `limits` — `PowerLevel` and `Limit`: a campaign's power level, the
    ceilings `judge` holds a build to (character-workshop spec §5.2).
+
+6. `vpp_restriction` — `permits(PoolRestriction, effects)`: whether a power's
+   special effects fit a Variable Power Pool's restriction (lift plan R17).
 """
 from kirby_cost.builder.edits import (
     Add, Edit, EditConflict, Remove, Replace, apply, ids, purchases,
@@ -39,9 +42,13 @@ from kirby_cost.builder.purchases import (
     RemovedFromCampaign, Slot, VariablePowerPoolPurchase,
     buy, buy_compound, buy_multipower, buy_variable_power_pool, element,
 )
+from kirby_cost.builder.vpp_restriction import (
+    PoolRestriction, RestrictionState, RestrictionUnknown, SpecialEffect, permits,
+)
 
 __all__ = [
     "Add", "AddedDamage", "AliasedPick", "CompoundPurchase", "buy_compound", "BOOK_DAMAGE_ADVANTAGES", "BuildVerdict", "DamageAdvantage", "Edit", "EditConflict", "Gear", "GearEconomy", "Kind", "Limit", "LimitError", "PowerLevel", "Problem", "judge", "NestedPick", "NotInTemplate", "Pick",
     "DefensePurchase", "MultipowerPurchase", "RemovedFromCampaign", "VariablePowerPoolPurchase", "buy_variable_power_pool", "Purchase", "Slot", "buy_multipower", "Remove", "Replace", "Section", "Template", "apply", "buy",
     "element", "ids", "new_build", "purchases",
+    "PoolRestriction", "RestrictionState", "RestrictionUnknown", "SpecialEffect", "permits",
 ]
