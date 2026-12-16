@@ -125,6 +125,7 @@ def _adder(entry: dict[str, Any]) -> AdderTemplate:
         adders={(sub.get("xmlid") or "").upper(): _adder(sub)
                 for sub in (entry.get("adders") or []) if sub.get("xmlid")},
         required=bool(entry.get("required")),
+        input_label=(a.get("INPUTLABEL") or ""),
         base_cost=_f(a, "BASECOST"),
         level_cost=_f(a, "LVLCOST"),
         level_value=_level_value(a),

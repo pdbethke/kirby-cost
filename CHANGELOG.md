@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added — the builder refuses what the player must define and has not
+- **`DefinedPick(Pick)`** with a required `definition`: an AVAD's defense (6E1 p.325), a Conditional Power's circumstances, how a Transform heals (6E1 p.307). `Purchase.input` says the same for a purchase (a Deadly Blow's circumstances, 6E1 p.113; a Weaponmaster's weapons, 6E1 p.116). Breaking: a `Pick` or `Purchase` that leaves one unsaid now raises `ValueError` naming it.
+- What is left to define is read from the template (an `INPUTLABEL`, now on modifiers and adders too; a bracketed blank; an empty option) and, where its option only prices the answer, from the book: Limited Power and Conditional Power (6E1 p.382), Limited Special Effect (p.143), Only Works Against (p.183), Side Effects (p.394), a Set Trigger (p.349). Giving the blank or the price band back is refused, and so is a definition where nothing is left to say.
+- A purchase whose options leave a blank must name one: a Deadly Blow with no option was priced at 4 points, not 12.
+- `AdderTemplate.input_label`.
+
+### Fixed — the build doc keeps the player's words on every object
+- `input` was dropped from modifiers and adders, and `option_alias` from adders and purchases. A character rebuilt from the doc lost an AVAD's defense, a Transform's way back, a Deadly Blow's circumstances and the framework a Combat Skill Level names. No cost moves. A modifier's COMMENTS are still not carried.
+
 ### Added — `kirby_cost.builder.vpp_restriction` (0.14.0, local, not published)
 - **`permits(PoolRestriction, frozenset[SpecialEffect]) -> bool`**: whether a power's special effects fit a Variable Power Pool's restriction (6E1 p.408-413; the class-of-powers Limitation on the Control Cost, 6E1 p.410). `SpecialEffect.of(text)` folds case and space (a space inside becomes a hyphen, as kirby-api's `_norm`) and refuses a blank.
 - Three named states: `PoolRestriction.unrestricted()` takes anything; `limited_to(effects)` needs an effect in common (an unlabelled power fails); `unlabelled()` raises `RestrictionUnknown`. Replaces kirby-api's fail-open `intersects`, where an empty allowed-set (including one a generation outage left empty) read as unrestricted. The check was lost with kirby-api's reconfigure driver (70ad60f); kirby-api lift plan R17.

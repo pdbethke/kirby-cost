@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 
 from kirby_cost.builder import (
-    AddedDamage as A, Kind, Limit, Pick, Problem, Purchase, Replace, Template,
+    AddedDamage as A, DefinedPick, Kind, Limit, Pick, Problem, Purchase, Replace, Template,
     apply, buy, judge, new_build,
     Gear, GearEconomy,
 )
@@ -265,7 +265,7 @@ def test_a_haymaker_adds_to_damage_not_to_a_transform(provider):
     attack. A HTH Transform is neither."""
     doc = _with(_empty(provider), provider, Purchase(
         Kind.POWER, "TRANSFORM", 4, "", None,
-        (Pick("HEALEDBY", 0, "METHOD"),),   # required by the template
+        (DefinedPick("HEALEDBY", 0, "METHOD", "a kiss"),),
         (Pick("NORANGE", 0, None),), "a man into a statue"))
     drain = doc["powers"][0]["id"]
     hero = build_from_json(doc)
@@ -283,7 +283,7 @@ def test_an_unlimited_str_power_stacks_on_str_once(provider):
 
 def test_a_limited_str_power_is_reported_not_stacked(provider):
     doc = _with(_empty(provider), provider,
-                _power("STR", 20, Pick("LIMITEDPOWER", 0, None), name="Lift Only"))
+                _power("STR", 20, DefinedPick("LIMITEDPOWER", 0, "4", "only to lift"), name="Lift Only"))
     pump = doc["powers"][0]["id"]
     unmeasured = _problems(doc, provider, DC(50, ()), Problem.Kind.UNMEASURED)
     assert "Limited Power" in unmeasured[pump]
@@ -417,7 +417,7 @@ def _knife(provider, talent_name):
     level of Deadly Blow."""
     doc = _with(_empty(provider), provider,
                 _power("HKA", 2, Pick("FOCUS", 0, "OAF"), name="Knife"),
-                Purchase(Kind.TALENT, "DEADLYBLOW", 1, talent_name, None, (), (), None))
+                Purchase(Kind.TALENT, "DEADLYBLOW", 1, talent_name, "VERYLIMITED", (), (), "from ambush"))
     return doc
 
 
@@ -438,24 +438,24 @@ def test_a_deadly_blow_that_names_neither_hka_nor_rka_is_reported(provider):
 
 def test_deadly_blow_in_a_slot_counts_only_while_it_fits(provider):
     """Bought as a slot, it is on or off (6E1 403): a 30 reserve holds the
-    Knife (30) and nothing else; a 40 one holds both."""
+    Knife (30) and nothing else; a 42 one holds both (the Talent is 12)."""
     def doc_with(reserve):
         doc = _knife(provider, "Deadly Blow: HKA")
         doc = {**doc, "talents": [], "powers": [*doc["powers"], *doc["talents"]]}
         return _multipower(doc, reserve, fixed=True)
-    tight, roomy = doc_with(30), doc_with(40)
+    tight, roomy = doc_with(30), doc_with(42)
     knife = tight["powers"][1]["id"]
     assert _problems(tight, provider, DC(5, (A.DEADLY_BLOW,)))[knife] == (
         "Damage Classes 6; the limit is 5")
     assert _problems(roomy, provider, DC(5, (A.DEADLY_BLOW,)))[knife].startswith(
-        "Damage Classes 9 (Knife: base 6 + Deadly Blow 3; Tricks 40: Knife 30 + ")
+        "Damage Classes 9 (Knife: base 6 + Deadly Blow 3; Tricks 42: Knife 30 + ")
 
 
 def test_deadly_blow_bought_for_hkas_adds_nothing_to_an_rka(provider):
     """6E1 113: bought for HKAs or RKAs; both means buying it twice."""
     doc = _with(_empty(provider), provider,
                 _power("RKA", 2, Pick("FOCUS", 0, "OAF"), name="Pistol"),
-                Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: HKA", None, (), (), None))
+                Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: HKA", "VERYLIMITED", (), (), "from ambush"))
     pistol = doc["powers"][0]["id"]
     assert pistol not in _problems(doc, provider, DC(6, (A.DEADLY_BLOW,)))
 
@@ -464,7 +464,7 @@ def test_deadly_blow_needs_a_weapon_not_a_bare_killing_attack(provider):
     """6E1 113: "Killing Attacks involving weapons". Claws bought as an HKA
     with no Focus are not one (6E2 92, R12)."""
     doc = _with(_empty(provider), provider, _power("HKA", 2, name="Claws"),
-                Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: HKA", None, (), (), None))
+                Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: HKA", "VERYLIMITED", (), (), "from ambush"))
     claws = doc["powers"][0]["id"]
     assert claws not in _problems(doc, provider, DC(6, (A.DEADLY_BLOW,)))
 
@@ -547,5 +547,5 @@ def test_a_str_power_hd_keeps_off_the_primary_figure_is_still_str(provider):
 
 def test_a_limited_str_power_adds_nothing_to_str(provider):
     doc = _with(_empty(provider), provider,
-                _power("STR", 20, Pick("LIMITEDPOWER", 0, None), name="Lift Only"))
+                _power("STR", 20, DefinedPick("LIMITEDPOWER", 0, "4", "only to lift"), name="Lift Only"))
     assert None not in _problems(doc, provider, DC(2, ()))

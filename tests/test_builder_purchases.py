@@ -309,7 +309,7 @@ def test_an_alias_with_no_option_is_refused(ravel, template):
 
 
 def test_an_aliased_adder_is_refused(ravel, template):
-    """An adder's alias does not survive a round trip, so it is refused."""
+    """A band's number is a modifier's; what an adder leaves to say is a DefinedPick."""
     bad = _blast(adders=(AliasedPick("PLUSONEHALFDIE", 0, None, alias="1"),))
     with pytest.raises(ValueError, match="ENERGYBLAST.*PLUSONEHALFDIE.*alias"):
         buy(ravel, bad, template=template)

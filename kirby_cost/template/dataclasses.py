@@ -65,6 +65,9 @@ class AdderTemplate:
     #: layer branches on it: a required adder prints only its option, an
     #: optional one prints its own name too.
     required: bool = False
+    #: What the template asks the player to say (INPUTLABEL): Gambling's
+    #: "Other" asks for its "Type". Blank when it asks for nothing.
+    input_label: str = ""
     base_cost: float = 0.0
     level_cost: float = 0.0
     level_value: float = 0.0

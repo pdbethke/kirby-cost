@@ -104,6 +104,16 @@ class SerializationMixin:
         d: dict = {"xmlid": self.xmlid}
         if getattr(self, "option_id", None):
             d["option_id"] = self.option_id
+        # The player's own words: what the option means here (a Deadly Blow's
+        # circumstances, a band's number) and what the template asked them to
+        # say (an AVAD's defense). On every kind of object: modifiers dropped
+        # the input, adders and purchases the option's words, and a stored
+        # character came back with its NND defense unnamed.
+        # tests/test_builder_definitions.py
+        if getattr(self, "source_option_alias", ""):
+            d["option_alias"] = self.source_option_alias
+        if getattr(self, "input", ""):
+            d["input"] = self.input
         if getattr(self, "levels", 0):
             d["levels"] = self.levels
         base_cost = getattr(self, "_base_cost", 0.0)
@@ -144,8 +154,6 @@ class SerializationMixin:
         # two ENERGYBLASTs in a UI, an AI action menu or an exported .hdc.
         if getattr(self, "_name", ""):
             d["name"] = self._name
-        if getattr(self, "input", ""):
-            d["input"] = self.input
         # The one place HD stores a user's OWN wording. TEXT is not a cached
         # render of the display string: `setTextOutput` stores null when the
         # text equals what `getColumn2Output()` would generate, and

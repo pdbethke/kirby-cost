@@ -18,9 +18,15 @@ build, not this one's.
 NO DEFAULTS. Every `Purchase` and `Pick` field is required: a purchase with
 no option says ``option=None``, one with no modifiers says
 ``modifiers=()``.
+
+DEFINED OR REFUSED. What the player must define when buying (an AVAD's
+defense, the circumstances of a Deadly Blow or a Conditional Power) is said
+in the purchase, or it is refused by name (Peter, 2026-12-15: "you always
+need to define circumstances"). See `_definition`.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any
@@ -86,10 +92,21 @@ class AliasedPick(Pick):
 
     The alias is NOT checked against the option's band: STRMINIMUM's "4-8"
     with the alias "12" is accepted, so callers keep the two consistent.
-    A modifier only: an adder's alias does not survive a round trip, so an
-    `AliasedPick` as an adder is refused."""
+    A modifier only, and never a definition: what the player must define is a
+    `DefinedPick`, which is checked."""
 
     alias: str
+
+
+@dataclass(frozen=True)
+class DefinedPick(Pick):
+    """An adder or modifier the player must define, with the definition: the
+    defense of an AVAD, the circumstances of a Conditional Power, how a
+    Transform heals. Required wherever something is left to define and
+    refused where nothing is; the builder knows which, and writes it where
+    Hero Designer keeps it (`_definition`)."""
+
+    definition: str
 
 
 @dataclass(frozen=True)
@@ -133,10 +150,11 @@ class Purchase:
     option: str | None
     adders: tuple[Pick, ...]
     modifiers: tuple[Pick, ...]
-    #: What the template asks the purchase to SAY (its INPUTLABEL): an
-    #: attack's "Vs." (PD or ED), a Hunted's name, a Psychological
-    #: Complication's limitation. Required where the template asks, refused
-    #: where it does not. None when it does not.
+    #: What the purchase must SAY: what the template's INPUTLABEL asks for
+    #: (an attack's "Vs.", PD or ED; a Hunted's name; a Psychological
+    #: Complication's limitation) or what fills the blank in its option (a
+    #: Deadly Blow's circumstances). Required where something is left to
+    #: define, refused where nothing is, and then None.
     input: str | None
 
 
@@ -164,20 +182,95 @@ class DefensePurchase(Purchase):
 _VERSUS = frozenset({"VS.", "VERSUS"})
 
 
-def _input(purchase: Purchase, entry: Any) -> dict[str, str]:
-    """The purchase's input, as the template asks for it (INPUTLABEL)."""
-    label = ((getattr(entry, "attributes", None) or {}).get("INPUTLABEL") or "").strip()
-    said = (purchase.input or "").strip()
-    if not label:
+#: A blank the template leaves in its own text for the player to fill:
+#: "[very limited circumstances]", "vs. [a specific group of characters]".
+#: Not one: HD's level token ("[LVL]"), a number range ("[3-4] people") and
+#: Invisible Power Effects' "[default/no change]", which are already said.
+_BLANK = re.compile(r"\[(?!LVL\]|default/|\d)[^\]]+\]", re.IGNORECASE)
+
+#: Modifiers the BOOK has the player define where the template's option only
+#: prices the answer ("Power does not work in Common Circumstances" does not
+#: say which): the options that leave it unsaid, and the printed page. Their
+#: other options ("Power Only Works In Darkness") are definitions already.
+_BOOK_DEFINED: dict[str, tuple[frozenset[str], str]] = {
+    "LIMITEDPOWER": (frozenset("123456"), "6E1 p.382"),
+    "CONDITIONALPOWER": (frozenset({"VERYUNCOMMON", "UNCOMMON", "COMMON", "VERYCOMMON",
+                                    "EXTREMELYCOMMON", "UBIQUITOUS"}), "6E1 p.382"),
+    "LIMITEDSPECIALEFFECT": (frozenset({"VERYCOMMON", "COMMON", "UNCOMMON"}), "6E1 p.143"),
+    "ONLYAGAINSTLIMITEDTYPE": (frozenset({"RARE", "UNCOMMON", "COMMON", "VERYCOMMON"}),
+                               "6E1 p.183"),
+    "SIDEEFFECTS": (frozenset({"MINOR", "MAJOR", "EXTREME"}), "6E1 p.394"),
+    "TRIGGER": (frozenset({"SET"}), "6E1 p.349"),
+}
+
+
+def _label(entry: Any) -> str:
+    """The template's INPUTLABEL: an adder template holds it as a field, the
+    rest among their attributes."""
+    return (getattr(entry, "input_label", "")
+            or (getattr(entry, "attributes", None) or {}).get("INPUTLABEL") or "").strip()
+
+
+def _left_to_define(xmlid: str, option: str, text: str) -> str | None:
+    """What ``option`` leaves the player to define, or None: the blank in its
+    text, an empty text, or a price band the book has the player define."""
+    if not text.strip():
+        return "what it is"
+    blank = _BLANK.search(text)
+    if blank:
+        return blank.group(0)
+    banded, page = _BOOK_DEFINED.get(xmlid, (frozenset(), ""))
+    return f"{text!r} ({page})" if option in banded else None
+
+
+def _bare(text: str) -> str:
+    return text.strip().strip("[]()").strip().casefold()
+
+
+def _definition(owner: str, xmlid: str, option: str | None, said: str | None,
+                entry: Any) -> dict[str, str]:
+    """``said``, written where Hero Designer keeps it, or refused: missing
+    where something is left to define, given where nothing is, or only the
+    template's own words back.
+
+    * the template asks with a label (INPUTLABEL): ``input``;
+    * its chosen option leaves a blank: ``option_alias``, the blank filled;
+    * its own name holds the blank ("Cannot Be Used With [specific combat
+      maneuver]"): ``alias``, the blank filled.
+    """
+    what = xmlid if owner == xmlid else f"{owner}: {xmlid}"
+    said = (said or "").strip()
+    label = _label(entry)
+    if label:
+        if not said:
+            raise ValueError(f"{what}: the template asks for {label!r}; "
+                             f"the purchase must say it")
+        if label.upper() in _VERSUS:
+            if said.upper() not in ("PD", "ED"):
+                raise ValueError(f"{what}: {label} must be PD or ED, not {said!r}")
+            said = said.upper()
+        return {"input": said}
+
+    options = getattr(entry, "options", None) or {}
+    texts = {o: (t.display or t.alias or "") for o, t in options.items()}
+    display = (getattr(entry, "display", "")
+               or (getattr(entry, "attributes", None) or {}).get("DISPLAY") or "")
+    if option is None and any(_left_to_define(xmlid, o, t) for o, t in texts.items()):
+        raise ValueError(f"{what}: names no option (it has {sorted(options)}), so "
+                         f"nothing says how far it reaches")
+    field, text = (("option_alias", texts[option]) if option is not None
+                   else ("alias", display))
+    left = (_left_to_define(xmlid, option, text) if option is not None
+            else (m.group(0) if (m := _BLANK.search(text)) else None))
+    if left is None:
         if said:
-            raise ValueError(f"{purchase.xmlid}: takes no input (the template asks for none)")
+            raise ValueError(f"{what}: takes no input (it leaves nothing to define)")
         return {}
-    if not said:
-        raise ValueError(f"{purchase.xmlid}: the template asks for {label!r}; "
-                         f"the purchase must say it")
-    if label.upper() in _VERSUS and said.upper() not in ("PD", "ED"):
-        raise ValueError(f"{purchase.xmlid}: {label} must be PD or ED, not {said!r}")
-    return {"input": said.upper() if label.upper() in _VERSUS else said}
+    blank = _BLANK.search(text)
+    if not said or _bare(said) in {_bare(text), _bare(blank.group(0)) if blank else ""}:
+        raise ValueError(f"{what}: the player must define {left} when buying it")
+    filled = text[:blank.start()] + said + text[blank.end():] if blank else said
+    return {field: filled}
 
 
 def _alias(entry: Any) -> dict[str, str]:
@@ -239,10 +332,16 @@ def _pick(owner: str, pick: Pick, entry: Any) -> Obj:
     out = {"xmlid": pick.xmlid, "levels": pick.levels,
            **_option(owner, pick.xmlid, pick.option,
                      getattr(entry, "options", None))}
-    if isinstance(pick, AliasedPick):
+    if not isinstance(pick, AliasedPick):
+        said = pick.definition if isinstance(pick, DefinedPick) else None
+        out.update(_definition(owner, pick.xmlid, pick.option, said, entry))
+    else:
         if pick.option is None:
             raise ValueError(
                 f"{owner}: {pick.xmlid} carries an option alias but names no option")
+        if _left_to_define(pick.xmlid, pick.option, entry.options[pick.option].display):
+            raise ValueError(f"{owner}: {pick.xmlid} is the player's to define; "
+                             f"buy it as a DefinedPick")
         out["option_alias"] = pick.alias
     return out
 
@@ -255,8 +354,8 @@ def _adder(owner: str, pick: Pick, entry: Any) -> Obj:
     Complication came out at 5 points, not 20 (6E1 p.426)."""
     if isinstance(pick, AliasedPick):
         raise ValueError(
-            f"{owner}: the adder {pick.xmlid} carries an option alias; an adder's "
-            f"alias does not survive a round trip, so it is refused")
+            f"{owner}: the adder {pick.xmlid} carries an option alias, the number of "
+            f"a modifier's band; what an adder leaves to define is a DefinedPick")
     adder = _pick(owner, pick, entry)
     if pick.option is not None:
         adder["base_cost"] = entry.options[pick.option].base_cost
@@ -329,8 +428,9 @@ def element(purchase: Purchase, *, template, mint) -> Obj:
                 **_option(purchase.xmlid, purchase.xmlid, purchase.option,
                           entry.options),
                 **_split(purchase),
-                **_input(purchase, entry),
-                **_alias(entry)}
+                **_alias(entry),
+                **_definition(purchase.xmlid, purchase.xmlid, purchase.option,
+                              purchase.input, entry)}
     if kind is Kind.SKILL:
         # The doc's own marker (`Skill.to_build_dict`): the rebuild writes a
         # SKILL element, so the loader dispatches through the skill registry.
@@ -535,6 +635,6 @@ def buy_variable_power_pool(doc: dict, purchase: VariablePowerPoolPurchase, *,
                                    "parent": pool["id"]}))
     return edits
 
-__all__ = ["AliasedPick", "CompoundPurchase", "Kind", "MultipowerPurchase", "NestedPick", "NotInTemplate", "RemovedFromCampaign", "Pick", "Purchase",
+__all__ = ["AliasedPick", "CompoundPurchase", "DefinedPick", "Kind", "MultipowerPurchase", "NestedPick", "NotInTemplate", "RemovedFromCampaign", "Pick", "Purchase",
            "Slot", "VariablePowerPoolPurchase", "buy", "buy_compound", "buy_multipower",
            "buy_variable_power_pool", "element"]
