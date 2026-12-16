@@ -68,10 +68,11 @@ class AddedDamage(Enum):
 
 
 def _names(said: str, names) -> bool:
-    """Whether a Talent's words name this weapon: a sword by "only with
-    swords", by its own name in full. Three letters at least, as `engine.csl`."""
-    text = said.lower()
-    return any(len(n := (name or "").strip().lower()) >= 3 and n in text for name in names)
+    """Whether a Weaponmaster's words name this weapon, by its whole name,
+    singular or with a plain plural: "only with swords" names a Sword, and
+    "only with shotguns" does not name a Gun."""
+    return any(re.search(rf"\b{re.escape(n)}(?:e?s)?\b", said, re.IGNORECASE)
+               for n in ((name or "").strip() for name in names) if n)
 
 
 @dataclass(frozen=True)
@@ -381,8 +382,11 @@ class _Reacher:
         if method not in self.adders:
             return 0.0
         said = getattr(talent, "source_option_alias", None) or ""
-        text = " ".join(filter(None, (talent.name, getattr(talent, "alias", None),
-                                      getattr(talent, "input", None), said))).upper()
+        # A Weaponmaster's option words name its weapons; a Deadly Blow's name
+        # its circumstances ("against normal humans"), which say nothing here.
+        text = " ".join(filter(None, (
+            talent.name, getattr(talent, "alias", None), getattr(talent, "input", None),
+            said if method is AddedDamage.WEAPONMASTER else None))).upper()
         title = talent.name or talent.alias or called
         if re.search(r"\bNORMAL\b", text):
             self._note(str(talent.id), (

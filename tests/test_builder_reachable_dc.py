@@ -532,6 +532,23 @@ def test_a_weaponmaster_that_says_neither_hka_nor_rka_is_reported(provider):
     assert "HKAs or RKAs" in unmeasured[talent]
 
 
+@pytest.mark.parametrize("said, named, other", [
+    ("only with shotguns", "Shotgun", "Gun"), ("only with crossbows", "Crossbow", "Bow")])
+def test_weaponmaster_names_whole_words(provider, said, named, other):
+    doc = _armed(provider, ("RKA", named), ("RKA", other), name="Weaponmaster: RKA", said=said)
+    assert set(_problems(doc, provider, DC(8, (A.WEAPONMASTER,)))) == {_ids(doc)[named]}
+
+
+@pytest.mark.parametrize("said", ["against normal humans from ambush", "against ranged attackers"])
+def test_a_deadly_blows_circumstances_do_not_say_what_it_was_bought_for(provider, said):
+    doc = _with(_empty(provider), provider,
+                _power("HKA", 2, Pick("FOCUS", 0, "OAF"), name="Sword"),
+                Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: HKA", "VERYLIMITED",
+                         (), (), said))
+    assert _problems(doc, provider, DC(8, (A.DEADLY_BLOW,))) == {
+        _ids(doc)["Sword"]: "Damage Classes 9 (Sword: base 6 + Deadly Blow 3); the limit is 8"}
+
+
 def test_weaponmaster_and_deadly_blow_stack(provider):
     """Both are +3 DCs to the same Killing Attack (6E1 113, 116)."""
     doc = _with(_armed(provider, ("HKA", "Sword")), provider,

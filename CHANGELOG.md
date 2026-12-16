@@ -15,7 +15,7 @@
 - **`AddedDamage.WEAPONMASTER`**: +3 DCs a level to Killing weapons, HKA or RKA as bought (6E1 p.116). It was never counted, so a build could pass a limit its best weapon broke. A GM who wants it in the ceiling adds it to `Limit.adders`, as with Deadly Blow.
 - Its narrow forms count only with a weapon whose name is in the Talent's words; words that name no weapon on the build are `Problem.Kind.UNMEASURED`, not guessed ("only with swords" does not say whether a sabre is one).
 
-## 0.14.0 — 2026-12-15
+## 0.14.0 — 2026-12-11
 
 ### Added — `kirby_cost.builder.vpp_restriction`
 - **`permits(PoolRestriction, frozenset[SpecialEffect]) -> bool`**: whether a power's special effects fit a Variable Power Pool's restriction (6E1 p.408-413; the class-of-powers Limitation on the Control Cost, 6E1 p.410). `SpecialEffect.of(text)` folds case and space (a space inside becomes a hyphen, as kirby-api's `_norm`) and refuses a blank.
