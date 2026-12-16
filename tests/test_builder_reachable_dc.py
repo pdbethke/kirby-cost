@@ -30,7 +30,8 @@ _SAYS = {"RKA": "PD", "HKA": "PD", "ENERGYBLAST": "ED", "TRANSFORM": "a man into
 POINTS = Gear(GearEconomy.POINTS, ())
 
 
-EVERY = (A.STR, A.MARTIAL, A.CSL, A.HAYMAKER, A.VELOCITY, A.DEADLY_BLOW)
+EVERY = (A.STR, A.MARTIAL, A.CSL, A.HAYMAKER, A.VELOCITY, A.DEADLY_BLOW,
+         A.WEAPONMASTER)
 
 
 @pytest.fixture(scope="module")
@@ -476,6 +477,69 @@ def test_a_deadly_blow_for_normal_damage_weapons_is_reported(provider):
     (talent,) = [t["id"] for t in doc["talents"]]
     unmeasured = _problems(doc, provider, DC(20, (A.DEADLY_BLOW,)), Problem.Kind.UNMEASURED)
     assert "Normal Damage" in unmeasured[talent]
+
+
+# -- Weaponmaster (6E1 116) --------------------------------------------------------
+
+def _armed(provider, *weapons, name="Weaponmaster: HKA", option="VERYLIMITED",
+           said="only with swords", levels=1):
+    """``weapons`` as (xmlid, name), each 2d6 in an Obvious Accessible Focus,
+    and one Weaponmaster."""
+    return _with(_empty(provider), provider,
+                 *[_power(x, 2, Pick("FOCUS", 0, "OAF"), name=n) for x, n in weapons],
+                 Purchase(Kind.TALENT, "WEAPON_MASTER", levels, name, option, (), (), said))
+
+
+def _ids(doc):
+    return {p["name"]: p["id"] for p in doc["powers"]}
+
+
+def test_weaponmaster_adds_three_a_level_to_the_weapons_it_names(provider):
+    doc = _armed(provider, ("HKA", "Sword"), ("HKA", "Axe"), levels=2)
+    over = _problems(doc, provider, DC(8, (A.WEAPONMASTER,)))
+    assert over == {_ids(doc)["Sword"]:
+                    "Damage Classes 12 (Sword: base 6 + Weaponmaster 6); the limit is 8"}
+
+
+def test_weaponmaster_is_counted_only_when_the_gm_counts_it(provider):
+    doc = _armed(provider, ("HKA", "Sword"))
+    assert _problems(doc, provider, DC(8, (A.DEADLY_BLOW,))) == {}
+
+
+@pytest.mark.parametrize("option, reached", [("ANYHTH", "Axe"), ("ANYRANGED", "Pistol")])
+def test_the_widest_weaponmaster_reaches_every_weapon_of_its_kind(provider, option, reached):
+    """The option says HTH or Ranged, so the name need not."""
+    doc = _armed(provider, ("HKA", "Axe"), ("RKA", "Pistol"), ("HKA", "Sword"),
+                 name="Weaponmaster", option=option, said=None)
+    over = _problems(doc, provider, DC(8, (A.WEAPONMASTER,)))
+    assert _ids(doc)[reached] in over
+    assert (_ids(doc)["Axe"] in over) != (_ids(doc)["Pistol"] in over)
+
+
+def test_a_weaponmaster_whose_words_name_no_weapon_on_the_build_is_reported(provider):
+    """Whether a sabre is one of "swords" is the player's to say, not a guess."""
+    doc = _armed(provider, ("HKA", "Monofilament Sabre"))
+    (talent,) = [t["id"] for t in doc["talents"]]
+    assert _problems(doc, provider, DC(8, (A.WEAPONMASTER,))) == {}
+    unmeasured = _problems(doc, provider, DC(8, (A.WEAPONMASTER,)), Problem.Kind.UNMEASURED)
+    assert "names no HKA weapon on this build" in unmeasured[talent]
+
+
+def test_a_weaponmaster_that_says_neither_hka_nor_rka_is_reported(provider):
+    doc = _armed(provider, ("HKA", "Sword"), name="Weaponmaster")
+    (talent,) = [t["id"] for t in doc["talents"]]
+    unmeasured = _problems(doc, provider, DC(20, (A.WEAPONMASTER,)), Problem.Kind.UNMEASURED)
+    assert "HKAs or RKAs" in unmeasured[talent]
+
+
+def test_weaponmaster_and_deadly_blow_stack(provider):
+    """Both are +3 DCs to the same Killing Attack (6E1 113, 116)."""
+    doc = _with(_armed(provider, ("HKA", "Sword")), provider,
+                Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: HKA", "VERYLIMITED",
+                         (), (), "from ambush"))
+    assert _problems(doc, provider, DC(8, (A.DEADLY_BLOW, A.WEAPONMASTER)))[
+        _ids(doc)["Sword"]] == (
+        "Damage Classes 12 (Sword: base 6 + Deadly Blow 3 + Weaponmaster 3); the limit is 8")
 
 
 # -- Two or more slots on at once (6E1 402-404) -----------------------------------

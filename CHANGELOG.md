@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.0 — 2026-12-16
 
 ### Added — the builder refuses what the player must define and has not
 - **`DefinedPick(Pick)`** with a required `definition`: an AVAD's defense (6E1 p.325), a Conditional Power's circumstances, how a Transform heals (6E1 p.307). `Purchase.input` says the same for a purchase (a Deadly Blow's circumstances, 6E1 p.113; a Weaponmaster's weapons, 6E1 p.116). Breaking: a `Pick` or `Purchase` that leaves one unsaid now raises `ValueError` naming it.
@@ -11,7 +11,13 @@
 ### Fixed — the build doc keeps the player's words on every object
 - `input` was dropped from modifiers and adders, and `option_alias` from adders and purchases. A character rebuilt from the doc lost an AVAD's defense, a Transform's way back, a Deadly Blow's circumstances and the framework a Combat Skill Level names. No cost moves. A modifier's COMMENTS are still not carried.
 
-### Added — `kirby_cost.builder.vpp_restriction` (0.14.0, local, not published)
+### Added — the Damage Classes limit counts Weaponmaster
+- **`AddedDamage.WEAPONMASTER`**: +3 DCs a level to Killing weapons, HKA or RKA as bought (6E1 p.116). It was never counted, so a build could pass a limit its best weapon broke. A GM who wants it in the ceiling adds it to `Limit.adders`, as with Deadly Blow.
+- Its narrow forms count only with a weapon whose name is in the Talent's words; words that name no weapon on the build are `Problem.Kind.UNMEASURED`, not guessed ("only with swords" does not say whether a sabre is one).
+
+## 0.14.0 — 2026-12-15
+
+### Added — `kirby_cost.builder.vpp_restriction`
 - **`permits(PoolRestriction, frozenset[SpecialEffect]) -> bool`**: whether a power's special effects fit a Variable Power Pool's restriction (6E1 p.408-413; the class-of-powers Limitation on the Control Cost, 6E1 p.410). `SpecialEffect.of(text)` folds case and space (a space inside becomes a hyphen, as kirby-api's `_norm`) and refuses a blank.
 - Three named states: `PoolRestriction.unrestricted()` takes anything; `limited_to(effects)` needs an effect in common (an unlabelled power fails); `unlabelled()` raises `RestrictionUnknown`. Replaces kirby-api's fail-open `intersects`, where an empty allowed-set (including one a generation outage left empty) read as unrestricted. The check was lost with kirby-api's reconfigure driver (70ad60f); kirby-api lift plan R17.
 - Whether a pool is limited is the build's to say, not a model's: `limits_to_a_class(modifiers)` is true when the pool carries a class Limitation (`CLASS_LIMITATIONS`: `LIMITEDPOWER`, Hero Designer having no VPP-only Limitation). `restriction_for(*, pool_is_limited, effects)`: not limited is unrestricted; limited is `limited_to(effects)`, or `unlabelled()` when no effect was named (never unrestricted).

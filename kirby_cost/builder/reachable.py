@@ -31,13 +31,15 @@ R12 Maneuvers work with a weapon only through a Weapon Element or a
 R13 Deadly Blow: +3 DCs a level to Killing Attacks involving weapons, HKA or
     RKA as bought (6E1 113).
 R14 Where the build's free text cannot say what a narrow CSL, a Weapon
-    Element or a Deadly Blow reaches, it is reported, never guessed.
+    Element, a Deadly Blow or a Weaponmaster reaches, it is reported, never guessed.
 R15 Slots of one framework stack only as far as its points allow: a
     Multipower's slots on together fit its reserve (a Fixed slot at its
     Active Points, a Variable one at any share up to them), allocated once a
     Phase, so for the whole attack; a VPP's powers fit its Pool in Real
     Points (6E1 399, 402-403, 408, 409, 411; `engine.allocation`). A VPP
     can build any power up to its Control Cost, so it is reported.
+R16 Weaponmaster: +3 DCs a level, HKA or RKA as bought; its two narrow forms
+    only with the weapons their words name (6E1 116).
 """
 from __future__ import annotations
 
@@ -54,7 +56,7 @@ from kirby_cost.engine.damage import damage_classes_of, str_damage_classes
 class AddedDamage(Enum):
     """The Adding Damage methods a DC ceiling may count (6E2 99's
     "primary methods", Martial Maneuvers and Extra DCs as one, plus Deadly
-    Blow, 6E1 113). The GM names them; 6E2 283 does not."""
+    Blow, 6E1 113, and Weaponmaster, 6E1 116). The GM names them; 6E2 283 does not."""
 
     STR = "str"
     MARTIAL = "martial"
@@ -62,6 +64,14 @@ class AddedDamage(Enum):
     HAYMAKER = "haymaker"
     VELOCITY = "velocity"
     DEADLY_BLOW = "deadly_blow"
+    WEAPONMASTER = "weaponmaster"
+
+
+def _names(said: str, names) -> bool:
+    """Whether a Talent's words name this weapon: a sword by "only with
+    swords", by its own name in full. Three letters at least, as `engine.csl`."""
+    text = said.lower()
+    return any(len(n := (name or "").strip().lower()) >= 3 and n in text for name in names)
 
 
 @dataclass(frozen=True)
@@ -216,6 +226,19 @@ def _reserve(on, attack) -> tuple:
     return tuple(out)
 
 
+#: The Talents that add 3 DCs a level to a Killing weapon (R13, R16): the
+#: method the GM counts each as, its name and its page.
+_DCS_TALENTS = {
+    "DEADLYBLOW": (AddedDamage.DEADLY_BLOW, "Deadly Blow", "6E1 113"),
+    "WEAPON_MASTER": (AddedDamage.WEAPONMASTER, "Weaponmaster", "6E1 116"),
+}
+
+
+def _option_of(talent) -> str:
+    option = getattr(talent, "_selected_option", None)
+    return (getattr(option, "xmlid", None) or getattr(talent, "option_id", None) or "").upper()
+
+
 class _Reacher:
     def __init__(self, hero, limit):
         from kirby_cost.builder.limits import _parts
@@ -240,7 +263,8 @@ class _Reacher:
         every = [obj for section in ("skills", "powers", "talents", "perks")
                  for obj in (getattr(hero, section, None) or [])]
         self.csls = [o for o in every if (getattr(o, "xmlid", "") or "").upper() == "COMBAT_LEVELS"]
-        self.deadly = [o for o in every if (getattr(o, "xmlid", "") or "").upper() == "DEADLYBLOW"]
+        self.talents = [(o, _DCS_TALENTS[x]) for o in every
+                        if (x := (getattr(o, "xmlid", "") or "").upper()) in _DCS_TALENTS]
         # STR: HD's primary figure, plus every unlimited STR power (STR is
         # STR, 6E2 99, whether HD folds it into the primary figure or not),
         # framework slots only in the sets their frameworks hold at once
@@ -349,62 +373,85 @@ class _Reacher:
                 "(6E1 70: a level reaches only what it was bought for)"))
         return int(csl.levels) if mine is Reach.YES else 0
 
-    def _deadly_dcs(self, talent, base: _Base) -> float:
-        """R13: +3 DCs a level to Killing Attacks involving weapons, HKA or
-        RKA as bought (6E1 113). One defined for Normal Damage weapons
-        instead is reported (R14)."""
-        if AddedDamage.DEADLY_BLOW not in self.adders:
+    def _talent_dcs(self, talent, kind, base: _Base) -> float:
+        """R13, R16: +3 DCs a level to Killing Attacks involving weapons, HKA
+        or RKA as bought. One defined for Normal Damage weapons instead is
+        reported (R14)."""
+        method, called, page = kind
+        if method not in self.adders:
             return 0.0
+        said = getattr(talent, "source_option_alias", None) or ""
         text = " ".join(filter(None, (talent.name, getattr(talent, "alias", None),
-                                      getattr(talent, "input", None)))).upper()
+                                      getattr(talent, "input", None), said))).upper()
+        title = talent.name or talent.alias or called
         if re.search(r"\bNORMAL\b", text):
             self._note(str(talent.id), (
-                f"Deadly Blow {talent.name or talent.alias!r} reads as bought for Normal "
-                "Damage weapons (6E1 113), and which ones is in its words, so the Damage "
+                f"{called} {title!r} reads as bought for Normal "
+                f"Damage weapons ({page}), and which ones is in its words, so the Damage "
                 "Classes limit cannot count it"))
             return 0.0
         if not (base.killing and base.weapon):
             return 0.0
-        says_hka = bool(re.search(r"\bHKA\b|HAND[- ]TO[- ]HAND", text))
-        says_rka = bool(re.search(r"\bRKA\b|RANGED", text))
+        option = _option_of(talent)
+        says_hka = option == "ANYHTH" or bool(re.search(r"\bHKAS?\b|HAND[- ]TO[- ]HAND", text))
+        says_rka = option == "ANYRANGED" or bool(re.search(r"\bRKAS?\b|RANGED", text))
         if says_hka == says_rka:
             self._note(str(talent.id), (
-                f"Deadly Blow {talent.name or talent.alias!r} does not say whether "
-                "it is bought for HKAs or RKAs (6E1 113), so the Damage Classes "
+                f"{called} {title!r} does not say whether "
+                f"it is bought for HKAs or RKAs ({page}), so the Damage Classes "
                 "limit cannot count it"))
             return 0.0
-        return 3.0 * int(talent.levels) if says_rka == base.ranged else 0.0
+        if says_rka != base.ranged:
+            return 0.0
+        if method is AddedDamage.WEAPONMASTER and option not in ("ANYHTH", "ANYRANGED"):
+            # The narrow forms reach the weapons their words name. Words that
+            # name none on the build settle nothing (R14), as with a CSL (R8).
+            kin = [b for b in self.bases
+                   if b.killing and b.weapon and b.ranged == base.ranged]
+            if not any(_names(said, b.names) for b in kin):
+                self._note(str(talent.id), (
+                    f"{called} {title!r} ({said or 'undefined'}) names no "
+                    f"{'RKA' if says_rka else 'HKA'} weapon on this build ({page}), so the "
+                    "Damage Classes limit cannot count it"))
+                return 0.0
+            if not _names(said, base.names):
+                return 0.0
+        return 3.0 * int(talent.levels)
 
     def _extras(self, base: _Base, labels, on: tuple):
-        """CSLs (R8) and Deadly Blow (R13) on this attack, beside ``on``:
-        every one in no framework, and the best set of slotted ones that
-        fits (R15). Returns (CSL DCs, Deadly Blow DCs, shares added)."""
-        free_levels, free_deadly, slotted = 0, 0.0, []
-        for csl in self.csls:
-            levels = self._csl_levels(csl, base, labels)
-            if levels:
-                held = shares(csl, hero=self.hero)
-                if held:
-                    slotted.append([(levels, 0.0, s) for s in held])
-                else:
-                    free_levels += levels
-        for talent in self.deadly:
-            dcs = self._deadly_dcs(talent, base)
-            if dcs:
-                held = shares(talent, hero=self.hero)
-                if held:
-                    slotted.append([(0, dcs, s) for s in held])
-                else:
-                    free_deadly += dcs
-        best = (float(free_levels // 2), free_deadly, ())
+        """CSLs (R8), Deadly Blow (R13) and Weaponmaster (R16) on this attack,
+        beside ``on``: every one in no framework, and the best set of slotted
+        ones that fits (R15). Returns (CSL DCs, [(Talent, DCs), ...], shares
+        added)."""
+        free, slotted = [], []
+        wanted = [(None, self._csl_levels(csl, base, labels), csl) for csl in self.csls]
+        wanted += [(kind[1], self._talent_dcs(t, kind, base), t) for t, kind in self.talents]
+        for called, amount, bought in wanted:
+            if not amount:
+                continue
+            held = shares(bought, hero=self.hero)
+            if held:
+                slotted.append([(called, amount, s) for s in held])
+            else:
+                free.append((called, amount, None))
+
+        def worth(chosen):
+            levels = sum(n for called, n, _ in chosen if called is None)
+            talents = [(name, dcs) for _, name, _ in _DCS_TALENTS.values()
+                       if (dcs := sum(n for called, n, _ in chosen if called == name))]
+            return (float(levels // 2), talents,
+                    tuple(s for _, _, s in chosen if s is not None))
+
+        def dcs_of(got):
+            return got[0] + sum(n for _, n in got[1])
+
+        best = worth(free)
         for pick in itertools.product(*[[None] + ways for ways in slotted]):
             chosen = [p for p in pick if p is not None]
             if not chosen or not fits(on + tuple(p[2] for p in chosen)):
                 continue
-            levels = free_levels + sum(p[0] for p in chosen)
-            got = (float(levels // 2), free_deadly + sum(p[1] for p in chosen),
-                   tuple(p[2] for p in chosen))
-            if got[0] + got[1] > best[0] + best[1]:
+            got = worth(free + chosen)
+            if dcs_of(got) > dcs_of(best):
                 best = got
         return best
 
@@ -451,12 +498,11 @@ class _Reacher:
 
         def option(label, parts, doubling_base, maneuver_name, on):
             labels = base.names + ((maneuver_name,) if maneuver_name else ())
-            csl, deadly, extra_on = self._extras(base, labels, on)
+            csl, talents, extra_on = self._extras(base, labels, on)
             parts = list(parts)
             if csl:
                 parts.append(("CSLs", csl))
-            if deadly:
-                parts.append(("Deadly Blow", deadly))
+            parts.extend(talents)
             total = sum(v for _, v in parts)
             if self.limit.doubling:
                 total = min(total, 2 * doubling_base)
