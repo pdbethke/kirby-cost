@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.0 — 2026-12-17
+
+### Added — `kirby_cost.engine.talents`
+- The rule for the two Talents that add Damage Classes to weapons, Deadly Blow (6E1 p.113) and Weaponmaster (6E1 p.116), in one public module: `dc_talent_of`, `bought_for`, `words_of`, `weapon_reach`, `DCS_PER_LEVEL`. It was private to the builder's reachable Damage Classes; kirby-combat 0.48.0 reads the same one. No cost and no limit moves.
+
 ## 0.15.0 — 2026-12-16
 
 ### Added — the builder refuses what the player must define and has not
