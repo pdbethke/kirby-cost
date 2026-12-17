@@ -4,9 +4,14 @@
 
 ### Added — `kirby_cost.engine.talents`
 - The rule for the two Talents that add Damage Classes to weapons, Deadly Blow (6E1 p.113) and Weaponmaster (6E1 p.116), in one public module: `dc_talent_of`, `bought_for`, `words_of`, `weapon_reach`, `DCS_PER_LEVEL`. It was private to the builder's reachable Damage Classes; kirby-combat 0.48.0 reads the same one. No cost moves.
+- `damage_reach(talent, xmlid=, killing=, ranged=)`: whether the Talent was bought for this kind of weapon. HKA or RKA is the Power the weapon is, so an HKA bought with Ranged counts as an HKA (it counted as an RKA), and one defined for Normal Damage weapons now counts with them (it was reported as unmeasured).
 - A narrow Weaponmaster now also counts with a weapon built as a Compound Power whose name its words give (`labels_of`; 6E1 p.119).
 
+### Added — `kirby_cost.engine.damage`: Damage Classes on an attack with Advantages
+- **`shift_damage_classes(dice, damage_type, dcs, advantage=, row=)`**: adds Damage Classes down the column for the attack's Advantages (6E2 p.99-101), and **`damage_advantage(power, counts)`** says which column that is, by the GM's list. A ½d6 Armor Piercing HKA with 12 DCs more is 3½d6, the book's own example. Past the table's 20 rows a column repeats its own pattern; past +1 the dice are priced by 6E2 p.97.
+
 ### Fixed
+- **The builder bought every fixed-price modifier at 0 points**: Constant, Double Knockback, Only In Heroic Identity, any modifier with neither an option nor levels. Its price is now written on the purchase, as HD writes it. A build doc the builder wrote earlier with one of these keeps the wrong cost until it is bought again.
 - A narrow Weaponmaster's words named too much. "Long Swords" no longer names a Sword, "sword canes" a Sword, nor "all swords except the Long Sword" a Long Sword: part of a longer name, and any exclusion, is reported as unmeasured instead of counted.
 - "Deadly Blow: HKA vs. normal humans" was read as bought for Normal Damage weapons.
 

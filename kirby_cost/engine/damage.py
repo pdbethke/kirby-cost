@@ -126,6 +126,102 @@ def augment_with_str(dice: Dice, damage_type: str, strength: int) -> Dice:
     return add_damage_classes(dice, damage_type, min(str_damage_classes(strength), base))
 
 
+# -- Adding to an attack with Advantages (6E2 100-101) -----------------------
+
+#: The Quick-Reference Tables' Advantaged columns (6E2 101), DC 1 to 20. "1"
+#: is the one point a Killing Attack starts at; "-" buys nothing yet.
+_COLUMNS = {
+    (NORMAL, 0.25): "½ 1 2 3 4 5 5½ 6 7 8 9 9½ 10 11 12 13 13½ 14 15 16",
+    (NORMAL, 0.5): "½ 1 2 2½ 3 4 4½ 5 6 6½ 7 8 8½ 9 10 10½ 11 12 12½ 13",
+    (NORMAL, 0.75): "½ 1 1½ 2 3 3½ 4 4½ 5 5½ 6 7 7½ 8 8½ 9 9½ 10 11 11½",
+    (NORMAL, 1.0): "½ 1 1½ 2 2½ 3 3½ 4 4½ 5 5½ 6 6½ 7 7½ 8 8½ 9 9½ 10",
+    (KILLING, 0.25): "+1 ½ 1-1 1 1+1 1½ 2-1 2 2+1 2½ 3-1 3 3+1 3½ 4-1 4 4+1 4½ 5-1 5",
+    (KILLING, 0.5): "- +1 ½ 1 1 1+1 1½ 2-1 2 2+1 2+1 2½ 3 3 3+1 3½ 4-1 4 4+1 4+1",
+    (KILLING, 0.75): "- +1 ½ 1-1 1 1 1+1 1+1 1½ 2-1 2 2+1 2+1 2½ 3-1 3 3+1 3+1 3½ 4-1",
+    (KILLING, 1.0): "- +1 +1 ½ 1-1 1 1 1+1 1+1 1½ 2-1 2 2 2+1 2+1 2½ 3-1 3 3 3+1",
+}
+
+#: Past DC 20 a column goes on as it was going: so many DCs to so many dice.
+_PERIOD = {
+    (NORMAL, 0.25): (5, 4), (NORMAL, 0.5): (3, 2), (NORMAL, 0.75): (7, 4), (NORMAL, 1.0): (2, 1),
+    (KILLING, 0.25): (4, 1), (KILLING, 0.5): (9, 2), (KILLING, 0.75): (5, 1), (KILLING, 1.0): (6, 1),
+}
+
+_NOTHING = Dice(full=0, half=False, plus_one=False, minus_one=False)
+
+
+def _read(cell: str) -> Dice:
+    if cell == "-":
+        return _NOTHING
+    whole, plus, _ = cell.partition("+")
+    whole, minus, _ = whole.partition("-")
+    return Dice(full=int(whole.rstrip("½") or 0), half=whole.endswith("½"),
+                plus_one=bool(plus), minus_one=bool(minus))
+
+
+def _row_dice(row: int, damage_type: str, advantage: float) -> Dice:
+    """What ``row`` Damage Classes are in that Advantage's column."""
+    if row <= 0:
+        return _NOTHING
+    key = (damage_type, advantage)
+    if key in _COLUMNS:
+        cells = _COLUMNS[key].split()
+        if row <= len(cells):
+            return _read(cells[row - 1])
+        every, more = _PERIOD[key]
+        turns = -(-(row - len(cells)) // every)
+        dice = _read(cells[row - turns * every - 1])
+        return dice._replace(full=dice.full + turns * more)
+    # No printed column: price 1d6 (6E2 97). A Normal die is sold by halves
+    # and a Killing die by thirds, whole steps only.
+    if damage_type == NORMAL:
+        halves = int(2 * row / (1 + advantage) + 1e-9)
+        return Dice(full=halves // 2, half=bool(halves % 2), plus_one=False, minus_one=False)
+    return dice_for(int(row / (1 + advantage) + 1e-9), KILLING)
+
+
+def _rank(dice: Dice, damage_type: str) -> int:
+    """Which of two dice is more; ½d6 and 1d6-1 Killing are the same price."""
+    if damage_type == KILLING:
+        return damage_classes(dice, KILLING)
+    return 2 * dice.full + dice.half - 2 * dice.minus_one
+
+
+def _row_of(dice: Dice, damage_type: str, advantage: float) -> int:
+    """The first row holding these dice, or the most the column has below them."""
+    want, best, best_rank, row = _rank(dice, damage_type), 0, 0, 1
+    while (rank := _rank(_row_dice(row, damage_type, advantage), damage_type)) <= want:
+        if rank > best_rank:
+            best, best_rank = row, rank
+        row += 1
+    return best
+
+
+def shift_damage_classes(dice: Dice, damage_type: str, dcs: int, *, advantage: float,
+                         row: int | None) -> tuple[Dice, int | None]:
+    """``dice`` with ``dcs`` Damage Classes added, for an attack whose
+    Advantages that change how the victim takes damage total ``advantage``
+    (`damage_advantage`): find the dice in that column of 6E2 101 and go down
+    a row for each DC (6E2 100). With none, 1 DC is 1 DC (`add_damage_classes`).
+
+    Returns the dice and the row they came to, to hand back as ``row`` when
+    more is added: two rows can hold the same dice, and two additions are
+    worth their sum. None finds the row from the dice, as does a row that no
+    longer holds them (a Drain since).
+    """
+    _require_type(damage_type)
+    if dcs < 0:
+        raise ValueError(f"can't add a negative number of Damage Classes: {dcs}")
+    if not advantage or not dcs:
+        return add_damage_classes(dice, damage_type, dcs), row
+    if row is None or _row_dice(row, damage_type, advantage) != dice:
+        row = _row_of(dice, damage_type, advantage)
+    row += dcs
+    came_to = _row_dice(row, damage_type, advantage)
+    # Dice the column does not hold start from the row below them.
+    return max(dice, came_to, key=lambda d: _rank(d, damage_type)), row
+
+
 # -- Damage Classes of a purchase (6E2 96-98) --------------------------------
 
 from dataclasses import dataclass as _dataclass
@@ -213,3 +309,11 @@ def damage_classes_of(power, counts: tuple[DamageAdvantage, ...]) -> float:
                 "Classes cannot be counted; move its pricing onto that core")
     keep = lambda m: any(a.matches(m) for a in counts)
     return power._active_cost_where(keep, keep) / 5.0
+
+
+def damage_advantage(power, counts: tuple[DamageAdvantage, ...]) -> float:
+    """The total of a purchase's Advantages that directly affect how the
+    victim takes damage, by the GM's list ``counts`` (6E2 98): which column
+    its Damage Classes are in (`shift_damage_classes`)."""
+    keep = lambda m: any(a.matches(m) for a in counts)
+    return power._advantages_where(keep, keep)

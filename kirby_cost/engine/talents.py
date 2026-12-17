@@ -95,8 +95,37 @@ _EXCLUDES = re.compile(
 #: being part of a longer name ("Long Swords", "sword canes").
 _BEFORE = frozenset(
     "with using use uses for a an the any all every each both his her their its my "
-    "and or only hka hkas rka rkas killing weapon weapons".split())
+    "and or only hka hkas rka rkas killing normal damage weapon weapons".split())
 _AFTER = frozenset("and or only as if when while in he she they".split())
+
+
+def _side(talent) -> str | None:
+    """Hand-To-Hand or Ranged, for one defined for Normal Damage weapons;
+    None when it says neither, and so reaches both."""
+    text = " ".join(filter(None, (talent.name, getattr(talent, "alias", None),
+                                  getattr(talent, "input", None)))).upper()
+    option = option_of(talent)
+    hth = option == "ANYHTH" or bool(re.search(r"\bHTH\b|HAND[- ]TO[- ]HAND", text))
+    ranged = option == "ANYRANGED" or bool(re.search(r"\bRANGED\b", text))
+    return None if hth == ranged else "hth" if hth else "ranged"
+
+
+def damage_reach(talent, *, xmlid: str, killing: bool, ranged: bool) -> Reach:
+    """Whether the Talent was bought for this kind of weapon: HKAs or RKAs by
+    the Power the weapon is (6E1 113, 116), so an HKA bought with Ranged is
+    an HKA; or Normal Damage weapons instead. UNKNOWN when the build does not
+    say. A Killing weapon that is neither Power goes by whether it is Ranged."""
+    wanted = bought_for(talent)
+    if wanted is BoughtFor.NORMAL_DAMAGE:
+        side = _side(talent)
+        return (Reach.YES if not killing and side in (None, "ranged" if ranged else "hth")
+                else Reach.NO)
+    if not killing:
+        return Reach.NO
+    if wanted is BoughtFor.UNSAID:
+        return Reach.UNKNOWN
+    is_rka = xmlid.upper() == "RKA" or (xmlid.upper() != "HKA" and ranged)
+    return Reach.YES if (wanted is BoughtFor.RKA) == is_rka else Reach.NO
 
 
 def _names(said: str, labels) -> bool:
@@ -139,5 +168,5 @@ def weapon_reach(talent, labels) -> Reach:
 
 
 __all__ = ["DCS_PER_LEVEL", "DEADLY_BLOW", "WEAPONMASTER", "BoughtFor", "DCTalent",
-           "bought_for", "dc_talent_of", "labels_of",
+           "bought_for", "damage_reach", "dc_talent_of", "labels_of",
            "option_of", "weapon_reach", "words_of"]

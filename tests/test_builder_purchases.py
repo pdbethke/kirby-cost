@@ -313,3 +313,13 @@ def test_an_aliased_adder_is_refused(ravel, template):
     bad = _blast(adders=(AliasedPick("PLUSONEHALFDIE", 0, None, alias="1"),))
     with pytest.raises(ValueError, match="ENERGYBLAST.*PLUSONEHALFDIE.*alias"):
         buy(ravel, bad, template=template)
+
+
+@pytest.mark.parametrize("xmlid, value", [
+    ("DOUBLEKB", 0.5), ("CONTINUOUS", 0.5), ("OIHID", -0.25),
+])
+def test_a_modifier_with_one_price_costs_it(ravel, template, xmlid, value):
+    """No option and no levels: its one price is the template's BASECOST,
+    which HD writes on every modifier it saves."""
+    _, blast = _bought(ravel, _blast(modifiers=(Pick(xmlid, 0, None),)), template)
+    assert blast.assigned_modifiers[0].total_value == value

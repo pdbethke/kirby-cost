@@ -470,13 +470,26 @@ def test_deadly_blow_needs_a_weapon_not_a_bare_killing_attack(provider):
     assert claws not in _problems(doc, provider, DC(6, (A.DEADLY_BLOW,)))
 
 
-def test_a_deadly_blow_for_normal_damage_weapons_is_reported(provider):
-    """6E1 113 lets a character define it for Normal Damage weapons
-    instead; which ones is in its words."""
-    doc = _knife(provider, "Deadly Blow: HKA, Normal Damage weapons")
-    (talent,) = [t["id"] for t in doc["talents"]]
-    unmeasured = _problems(doc, provider, DC(20, (A.DEADLY_BLOW,)), Problem.Kind.UNMEASURED)
-    assert "Normal Damage" in unmeasured[talent]
+def test_a_deadly_blow_for_normal_damage_weapons_counts_with_them(provider):
+    """6E1 113: defined for Normal Damage weapons instead of Killing ones."""
+    doc = _with(_empty(provider), provider,
+                _power("ENERGYBLAST", 4, Pick("FOCUS", 0, "OAF"), name="Sling"),
+                _power("HKA", 2, Pick("FOCUS", 0, "OAF"), name="Knife"),
+                Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: Normal Damage",
+                         "VERYLIMITED", (), (), "against giants"))
+    sling, knife = (p["id"] for p in doc["powers"])
+    assert _problems(doc, provider, DC(6, (A.DEADLY_BLOW,))) == {
+        sling: "Damage Classes 7 (Sling: base 4 + Deadly Blow 3); the limit is 6"}
+    assert _problems(doc, provider, DC(6, (A.DEADLY_BLOW,)), Problem.Kind.UNMEASURED) == {}
+
+
+def test_an_hka_bought_with_ranged_is_still_an_hka(provider):
+    """6E1 113, 116: HKAs or RKAs, the Power the weapon is built with."""
+    doc = _with(_empty(provider), provider,
+                _power("HKA", 2, Pick("FOCUS", 0, "OAF"), Pick("RANGED", 0, None), name="Knife"),
+                Purchase(Kind.TALENT, "DEADLYBLOW", 1, "Deadly Blow: HKA", "VERYLIMITED",
+                         (), (), "from ambush"))
+    assert "Deadly Blow 3" in _problems(doc, provider, DC(6, (A.DEADLY_BLOW,)))[doc["powers"][0]["id"]]
 
 
 # -- Weaponmaster (6E1 116) --------------------------------------------------------

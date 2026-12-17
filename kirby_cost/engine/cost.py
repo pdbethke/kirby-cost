@@ -130,15 +130,26 @@ class CostMixin:
         change how the victim takes damage (6E2 97;
         `engine.damage.damage_classes_of`). A class with its own pricing
         overrides THIS, so both answers go through that pricing."""
+        total_cost = self.total_cost
+        modifier_sum = self._advantages_where(keep_own, keep_inherited)
+
+        active_cost = total_cost * (1.0 + modifier_sum)
+        if modifier_sum > 0.0:
+            active_cost = round_half_down(active_cost)
+            if total_cost > 0.0 and active_cost < 1.0:
+                active_cost = 1.0
+        return active_cost
+
+    def _advantages_where(self, keep_own, keep_inherited) -> float:
+        """The total of the Advantages the two filters accept
+        (`_active_cost_where`)."""
         from kirby_cost.objects.base import GenericObject
         from kirby_cost.objects.frameworks import (
             is_multipower, is_elemental_control,
         )
         from kirby_cost.objects.modifiers.linked import is_linked
 
-        total_cost = self.total_cost
         modifier_sum = 0.0
-        has_advantages = False
 
         for modifier in self.assigned_modifiers:
             modifier.parent = self
@@ -146,7 +157,6 @@ class CostMixin:
                 continue
             if modifier.total_value > 0.0:
                 modifier_sum += modifier.total_value
-                has_advantages = True
 
         parent = self._parent
         if self.main_power:
@@ -179,14 +189,8 @@ class CostMixin:
                 if not keep_inherited(modifier):
                     continue
                 modifier_sum += modifier.total_value
-                has_advantages = True
 
-        active_cost = total_cost * (1.0 + modifier_sum)
-        if has_advantages:
-            active_cost = round_half_down(active_cost)
-            if total_cost > 0.0 and active_cost < 1.0:
-                active_cost = 1.0
-        return active_cost
+        return modifier_sum
 
     @property
     def real_cost(self) -> float:

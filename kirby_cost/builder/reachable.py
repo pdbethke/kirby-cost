@@ -29,7 +29,8 @@ R11 Doubling: no more than twice the base, when the GM applies it (6E2 99).
 R12 Maneuvers work with a weapon only through a Weapon Element or a
     weapon-based style; a bare HKA takes them directly (6E2 92, 100).
 R13 Deadly Blow: +3 DCs a level to Killing Attacks involving weapons, HKA or
-    RKA as bought (6E1 113).
+    RKA as bought (the Power the weapon is), or to Normal Damage weapons
+    when defined for them (6E1 113).
 R14 Where the build's free text cannot say what a narrow CSL, a Weapon
     Element, a Deadly Blow or a Weaponmaster reaches, it is reported, never guessed.
 R15 Slots of one framework stack only as far as its points allow: a
@@ -52,7 +53,7 @@ from kirby_cost.engine.allocation import fits, pool_of, shares
 from kirby_cost.engine.csl import Reach, reach_on
 from kirby_cost.engine.damage import damage_classes_of, str_damage_classes
 from kirby_cost.engine.talents import (
-    DCS_PER_LEVEL, DEADLY_BLOW, WEAPONMASTER, BoughtFor, bought_for, dc_talent_of,
+    DCS_PER_LEVEL, DEADLY_BLOW, WEAPONMASTER, BoughtFor, bought_for, damage_reach, dc_talent_of,
     labels_of, weapon_reach, words_of,
 )
 
@@ -127,6 +128,7 @@ class _Base:
     shares: tuple
     #: What it goes by as a weapon (R16, `talents.labels_of`).
     weapon_names: tuple[str, ...]
+    xmlid: str
 
 
 @dataclass(frozen=True)
@@ -230,6 +232,9 @@ def _reserve(on, attack) -> tuple:
 _COUNTED_AS = {DEADLY_BLOW: AddedDamage.DEADLY_BLOW, WEAPONMASTER: AddedDamage.WEAPONMASTER}
 
 
+_WEAPONS = {BoughtFor.HKA: "HKA", BoughtFor.RKA: "RKA", BoughtFor.NORMAL_DAMAGE: "Normal Damage"}
+
+
 class _Reacher:
     def __init__(self, hero, limit):
         from kirby_cost.builder.limits import _parts
@@ -285,7 +290,7 @@ class _Reacher:
         self.bases: list[_Base] = []
         if any(st.value > 0 for st in self.strengths):
             self.bases.append(_Base(None, "STR", ("Strike",), 0.0, True, True, False,
-                                    False, False, False, True, True, (), ()))
+                                    False, False, False, True, True, (), (), "STR"))
         for section in ("powers", "equipment"):
             for obj in _measured_purchases_in(hero, section):
                 held = shares(obj, hero=hero)
@@ -314,7 +319,7 @@ class _Reacher:
                                         (m.display or "",), float(m.total_dc_no_str),
                                         bool(m.add_str), m.category.upper() != "RANGED",
                                         m.category.upper() == "RANGED", False, False,
-                                        False, False, True, (), ()))
+                                        False, False, True, (), (), "MANEUVER"))
 
     def _add_base(self, power, part, obj, section, on, is_weapon):
         xmlid = (part.xmlid or "").upper()
@@ -342,7 +347,7 @@ class _Reacher:
             xmlid in ("HKA", "RKA") or getattr(part, "killing", False) is True,
             is_weapon(part, section=section) or is_weapon(obj, section=section),
             xmlid == "HKA", stacks_on_str, _is_physical(part), tuple(on),
-            labels_of(part)))
+            labels_of(part), xmlid))
 
     # -- adders ------------------------------------------------------------
 
@@ -364,41 +369,39 @@ class _Reacher:
                 "(6E1 70: a level reaches only what it was bought for)"))
         return int(csl.levels) if mine is Reach.YES else 0
 
+    @staticmethod
+    def _kind_reach(talent, base: _Base) -> Reach:
+        return damage_reach(talent, xmlid=base.xmlid, killing=base.killing, ranged=base.ranged)
+
     def _talent_dcs(self, talent, kind, base: _Base) -> float:
         """R13, R16: +3 DCs a level to Killing Attacks involving weapons, HKA
-        or RKA as bought. One defined for Normal Damage weapons instead is
-        reported (R14)."""
+        or RKA as bought, or to Normal Damage weapons when defined for them."""
         called, page = kind.called, kind.page
         if _COUNTED_AS[kind] not in self.adders:
             return 0.0
         title = talent.name or talent.alias or called
         wanted = bought_for(talent)
-        if wanted is BoughtFor.NORMAL_DAMAGE:
-            self._note(str(talent.id), (
-                f"{called} {title!r} reads as bought for Normal "
-                f"Damage weapons ({page}), and which ones is in its words, so the Damage "
-                "Classes limit cannot count it"))
+        if not (base.weapon and base.physical):
             return 0.0
-        if not (base.killing and base.weapon):
-            return 0.0
-        if wanted is BoughtFor.UNSAID:
+        reach = self._kind_reach(talent, base)
+        if reach is Reach.UNKNOWN:
             self._note(str(talent.id), (
                 f"{called} {title!r} does not say whether "
                 f"it is bought for HKAs or RKAs ({page}), so the Damage Classes "
                 "limit cannot count it"))
             return 0.0
-        if (wanted is BoughtFor.RKA) != base.ranged:
+        if reach is Reach.NO:
             return 0.0
         if weapon_reach(talent, base.weapon_names) is not Reach.YES:
             # Words that name another weapon on the build are settled: it is
             # for that one. Words that name none settle nothing (R14), as
             # with a CSL (R8).
             kin = [b for b in self.bases
-                   if b.killing and b.weapon and b.ranged == base.ranged]
+                   if b.weapon and b.physical and self._kind_reach(talent, b) is Reach.YES]
             if not any(weapon_reach(talent, b.weapon_names) is Reach.YES for b in kin):
                 self._note(str(talent.id), (
                     f"{called} {title!r} ({words_of(talent) or 'undefined'}) names no "
-                    f"{wanted.name} weapon on this build ({page}), so the "
+                    f"{_WEAPONS[wanted]} weapon on this build ({page}), so the "
                     "Damage Classes limit cannot count it"))
             return 0.0
         return float(DCS_PER_LEVEL * int(talent.levels))

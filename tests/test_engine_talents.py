@@ -77,6 +77,28 @@ def test_a_deadly_blow_is_not_limited_by_weapon():
     assert weapon_reach(_talent("DEADLYBLOW", "HKA", said="from ambush"), ("Axe",)) is Reach.YES
 
 
+@pytest.mark.parametrize("talent, weapon, expected", [
+    # HKA or RKA is which Power the weapon is (6E1 113), thrown or not.
+    (_talent("DEADLYBLOW", "HKA"), ("HKA", True, True), Reach.YES),
+    (_talent("DEADLYBLOW", "RKA"), ("HKA", True, True), Reach.NO),
+    (_talent("DEADLYBLOW", "RKA"), ("RKA", True, False), Reach.YES),
+    (_talent("DEADLYBLOW", "HKA"), ("ENERGYBLAST", False, True), Reach.NO),
+    (_talent("DEADLYBLOW", "Deadly Blow"), ("HKA", True, False), Reach.UNKNOWN),
+    # Defined for Normal Damage weapons instead (6E1 113, 116).
+    (_talent("DEADLYBLOW", "Normal Damage"), ("HANDTOHANDATTACK", False, False), Reach.YES),
+    (_talent("DEADLYBLOW", "Normal Damage"), ("ENERGYBLAST", False, True), Reach.YES),
+    (_talent("DEADLYBLOW", "Normal Damage"), ("HKA", True, False), Reach.NO),
+    (_talent("DEADLYBLOW", "Ranged Normal Damage"), ("HANDTOHANDATTACK", False, False), Reach.NO),
+    (_talent("WEAPON_MASTER", "Normal Damage", option="ANYHTH"), ("ENERGYBLAST", False, True),
+     Reach.NO),
+])
+def test_which_kind_of_weapon_it_adds_to(talent, weapon, expected):
+    from kirby_cost.engine.talents import damage_reach
+
+    xmlid, killing, ranged = weapon
+    assert damage_reach(talent, xmlid=xmlid, killing=killing, ranged=ranged) is expected
+
+
 def test_a_weapon_goes_by_its_own_name_and_what_it_is_part_of():
     """A weapon with several parts is one Compound Power (6E1 119), whose name
     is the weapon's; a framework's name counts too. A folder's does not."""

@@ -346,6 +346,16 @@ def _pick(owner: str, pick: Pick, entry: Any) -> Obj:
     return out
 
 
+def _modifier(owner: str, pick: Pick, entry: Any) -> Obj:
+    """A modifier as HD saves one. With no option to price it, its price is
+    the template's own (BASECOST), which the loader takes from what the file
+    states: left out, a Constant or Only In Heroic Identity cost nothing."""
+    out = _pick(owner, pick, entry)
+    if pick.option is None and entry.base_cost:
+        out["base_cost"] = entry.base_cost
+    return out
+
+
 def _adder(owner: str, pick: Pick, entry: Any) -> Obj:
     """An adder as HD saves one: its chosen option's cost FROM THE TEMPLATE,
     and HD's REQUIRED flag. The loader takes an adder's cost from what the
@@ -451,7 +461,7 @@ def element(purchase: Purchase, *, template, mint) -> Obj:
             raise NotInTemplate(f"{pick.xmlid}: not a modifier in the template")
         _this_edition(template, pick.xmlid)
         _not_removed(purchase.xmlid, pick.xmlid)
-        modifiers.append(_pick(purchase.xmlid, pick, mod))
+        modifiers.append(_modifier(purchase.xmlid, pick, mod))
     if adders:
         obj["adders"] = adders
     if modifiers:
@@ -514,7 +524,7 @@ def _framework_modifiers(xmlid: str, picks: tuple[Pick, ...], template) -> Obj:
             raise NotInTemplate(f"{pick.xmlid}: not a modifier in the template")
         _this_edition(template, pick.xmlid)
         _not_removed(xmlid, pick.xmlid)
-        modifiers.append(_pick(xmlid, pick, mod))
+        modifiers.append(_modifier(xmlid, pick, mod))
     return {"modifiers": modifiers} if modifiers else {}
 
 
