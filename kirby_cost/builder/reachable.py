@@ -51,6 +51,10 @@ from enum import Enum
 from kirby_cost.engine.allocation import fits, pool_of, shares
 from kirby_cost.engine.csl import Reach, reach_on
 from kirby_cost.engine.damage import damage_classes_of, str_damage_classes
+from kirby_cost.engine.talents import (
+    DCS_PER_LEVEL, DEADLY_BLOW, WEAPONMASTER, BoughtFor, bought_for, dc_talent_of,
+    weapon_reach, words_of,
+)
 
 
 class AddedDamage(Enum):
@@ -65,14 +69,6 @@ class AddedDamage(Enum):
     VELOCITY = "velocity"
     DEADLY_BLOW = "deadly_blow"
     WEAPONMASTER = "weaponmaster"
-
-
-def _names(said: str, names) -> bool:
-    """Whether a Weaponmaster's words name this weapon, by its whole name,
-    singular or with a plain plural: "only with swords" names a Sword, and
-    "only with shotguns" does not name a Gun."""
-    return any(re.search(rf"\b{re.escape(n)}(?:e?s)?\b", said, re.IGNORECASE)
-               for n in ((name or "").strip() for name in names) if n)
 
 
 @dataclass(frozen=True)
@@ -227,17 +223,9 @@ def _reserve(on, attack) -> tuple:
     return tuple(out)
 
 
-#: The Talents that add 3 DCs a level to a Killing weapon (R13, R16): the
-#: method the GM counts each as, its name and its page.
-_DCS_TALENTS = {
-    "DEADLYBLOW": (AddedDamage.DEADLY_BLOW, "Deadly Blow", "6E1 113"),
-    "WEAPON_MASTER": (AddedDamage.WEAPONMASTER, "Weaponmaster", "6E1 116"),
-}
-
-
-def _option_of(talent) -> str:
-    option = getattr(talent, "_selected_option", None)
-    return (getattr(option, "xmlid", None) or getattr(talent, "option_id", None) or "").upper()
+#: The method the GM counts each DC Talent as (R13, R16); what each was
+#: bought for is `engine.talents`.
+_COUNTED_AS = {DEADLY_BLOW: AddedDamage.DEADLY_BLOW, WEAPONMASTER: AddedDamage.WEAPONMASTER}
 
 
 class _Reacher:
@@ -264,8 +252,7 @@ class _Reacher:
         every = [obj for section in ("skills", "powers", "talents", "perks")
                  for obj in (getattr(hero, section, None) or [])]
         self.csls = [o for o in every if (getattr(o, "xmlid", "") or "").upper() == "COMBAT_LEVELS"]
-        self.talents = [(o, _DCS_TALENTS[x]) for o in every
-                        if (x := (getattr(o, "xmlid", "") or "").upper()) in _DCS_TALENTS]
+        self.talents = [(o, kind) for o in every if (kind := dc_talent_of(o)) is not None]
         # STR: HD's primary figure, plus every unlimited STR power (STR is
         # STR, 6E2 99, whether HD folds it into the primary figure or not),
         # framework slots only in the sets their frameworks hold at once
@@ -378,17 +365,12 @@ class _Reacher:
         """R13, R16: +3 DCs a level to Killing Attacks involving weapons, HKA
         or RKA as bought. One defined for Normal Damage weapons instead is
         reported (R14)."""
-        method, called, page = kind
-        if method not in self.adders:
+        called, page = kind.called, kind.page
+        if _COUNTED_AS[kind] not in self.adders:
             return 0.0
-        said = getattr(talent, "source_option_alias", None) or ""
-        # A Weaponmaster's option words name its weapons; a Deadly Blow's name
-        # its circumstances ("against normal humans"), which say nothing here.
-        text = " ".join(filter(None, (
-            talent.name, getattr(talent, "alias", None), getattr(talent, "input", None),
-            said if method is AddedDamage.WEAPONMASTER else None))).upper()
         title = talent.name or talent.alias or called
-        if re.search(r"\bNORMAL\b", text):
+        wanted = bought_for(talent)
+        if wanted is BoughtFor.NORMAL_DAMAGE:
             self._note(str(talent.id), (
                 f"{called} {title!r} reads as bought for Normal "
                 f"Damage weapons ({page}), and which ones is in its words, so the Damage "
@@ -396,31 +378,27 @@ class _Reacher:
             return 0.0
         if not (base.killing and base.weapon):
             return 0.0
-        option = _option_of(talent)
-        says_hka = option == "ANYHTH" or bool(re.search(r"\bHKAS?\b|HAND[- ]TO[- ]HAND", text))
-        says_rka = option == "ANYRANGED" or bool(re.search(r"\bRKAS?\b|RANGED", text))
-        if says_hka == says_rka:
+        if wanted is BoughtFor.UNSAID:
             self._note(str(talent.id), (
                 f"{called} {title!r} does not say whether "
                 f"it is bought for HKAs or RKAs ({page}), so the Damage Classes "
                 "limit cannot count it"))
             return 0.0
-        if says_rka != base.ranged:
+        if (wanted is BoughtFor.RKA) != base.ranged:
             return 0.0
-        if method is AddedDamage.WEAPONMASTER and option not in ("ANYHTH", "ANYRANGED"):
-            # The narrow forms reach the weapons their words name. Words that
-            # name none on the build settle nothing (R14), as with a CSL (R8).
+        if weapon_reach(talent, base.names) is not Reach.YES:
+            # Words that name another weapon on the build are settled: it is
+            # for that one. Words that name none settle nothing (R14), as
+            # with a CSL (R8).
             kin = [b for b in self.bases
                    if b.killing and b.weapon and b.ranged == base.ranged]
-            if not any(_names(said, b.names) for b in kin):
+            if not any(weapon_reach(talent, b.names) is Reach.YES for b in kin):
                 self._note(str(talent.id), (
-                    f"{called} {title!r} ({said or 'undefined'}) names no "
-                    f"{'RKA' if says_rka else 'HKA'} weapon on this build ({page}), so the "
+                    f"{called} {title!r} ({words_of(talent) or 'undefined'}) names no "
+                    f"{wanted.name} weapon on this build ({page}), so the "
                     "Damage Classes limit cannot count it"))
-                return 0.0
-            if not _names(said, base.names):
-                return 0.0
-        return 3.0 * int(talent.levels)
+            return 0.0
+        return float(DCS_PER_LEVEL * int(talent.levels))
 
     def _extras(self, base: _Base, labels, on: tuple):
         """CSLs (R8), Deadly Blow (R13) and Weaponmaster (R16) on this attack,
@@ -429,7 +407,7 @@ class _Reacher:
         added)."""
         free, slotted = [], []
         wanted = [(None, self._csl_levels(csl, base, labels), csl) for csl in self.csls]
-        wanted += [(kind[1], self._talent_dcs(t, kind, base), t) for t, kind in self.talents]
+        wanted += [(kind.called, self._talent_dcs(t, kind, base), t) for t, kind in self.talents]
         for called, amount, bought in wanted:
             if not amount:
                 continue
@@ -441,8 +419,8 @@ class _Reacher:
 
         def worth(chosen):
             levels = sum(n for called, n, _ in chosen if called is None)
-            talents = [(name, dcs) for _, name, _ in _DCS_TALENTS.values()
-                       if (dcs := sum(n for called, n, _ in chosen if called == name))]
+            talents = [(kind.called, dcs) for kind in _COUNTED_AS
+                       if (dcs := sum(n for called, n, _ in chosen if called == kind.called))]
             return (float(levels // 2), talents,
                     tuple(s for _, _, s in chosen if s is not None))
 
