@@ -53,7 +53,7 @@ from kirby_cost.engine.csl import Reach, reach_on
 from kirby_cost.engine.damage import damage_classes_of, str_damage_classes
 from kirby_cost.engine.talents import (
     DCS_PER_LEVEL, DEADLY_BLOW, WEAPONMASTER, BoughtFor, bought_for, dc_talent_of,
-    weapon_reach, words_of,
+    labels_of, weapon_reach, words_of,
 )
 
 
@@ -125,6 +125,8 @@ class _Base:
     physical: bool
     #: The framework share the attack is on at (R15); () in no framework.
     shares: tuple
+    #: What it goes by as a weapon (R16, `talents.labels_of`).
+    weapon_names: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -283,7 +285,7 @@ class _Reacher:
         self.bases: list[_Base] = []
         if any(st.value > 0 for st in self.strengths):
             self.bases.append(_Base(None, "STR", ("Strike",), 0.0, True, True, False,
-                                    False, False, False, True, True, ()))
+                                    False, False, False, True, True, (), ()))
         for section in ("powers", "equipment"):
             for obj in _measured_purchases_in(hero, section):
                 held = shares(obj, hero=hero)
@@ -312,7 +314,7 @@ class _Reacher:
                                         (m.display or "",), float(m.total_dc_no_str),
                                         bool(m.add_str), m.category.upper() != "RANGED",
                                         m.category.upper() == "RANGED", False, False,
-                                        False, False, True, ()))
+                                        False, False, True, (), ()))
 
     def _add_base(self, power, part, obj, section, on, is_weapon):
         xmlid = (part.xmlid or "").upper()
@@ -339,7 +341,8 @@ class _Reacher:
             not ranged and not mental, ranged,
             xmlid in ("HKA", "RKA") or getattr(part, "killing", False) is True,
             is_weapon(part, section=section) or is_weapon(obj, section=section),
-            xmlid == "HKA", stacks_on_str, _is_physical(part), tuple(on)))
+            xmlid == "HKA", stacks_on_str, _is_physical(part), tuple(on),
+            labels_of(part)))
 
     # -- adders ------------------------------------------------------------
 
@@ -386,13 +389,13 @@ class _Reacher:
             return 0.0
         if (wanted is BoughtFor.RKA) != base.ranged:
             return 0.0
-        if weapon_reach(talent, base.names) is not Reach.YES:
+        if weapon_reach(talent, base.weapon_names) is not Reach.YES:
             # Words that name another weapon on the build are settled: it is
             # for that one. Words that name none settle nothing (R14), as
             # with a CSL (R8).
             kin = [b for b in self.bases
                    if b.killing and b.weapon and b.ranged == base.ranged]
-            if not any(weapon_reach(talent, b.names) is Reach.YES for b in kin):
+            if not any(weapon_reach(talent, b.weapon_names) is Reach.YES for b in kin):
                 self._note(str(talent.id), (
                     f"{called} {title!r} ({words_of(talent) or 'undefined'}) names no "
                     f"{wanted.name} weapon on this build ({page}), so the "

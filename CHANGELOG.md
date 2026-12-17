@@ -3,7 +3,12 @@
 ## 0.16.0 — 2026-12-17
 
 ### Added — `kirby_cost.engine.talents`
-- The rule for the two Talents that add Damage Classes to weapons, Deadly Blow (6E1 p.113) and Weaponmaster (6E1 p.116), in one public module: `dc_talent_of`, `bought_for`, `words_of`, `weapon_reach`, `DCS_PER_LEVEL`. It was private to the builder's reachable Damage Classes; kirby-combat 0.48.0 reads the same one. No cost and no limit moves.
+- The rule for the two Talents that add Damage Classes to weapons, Deadly Blow (6E1 p.113) and Weaponmaster (6E1 p.116), in one public module: `dc_talent_of`, `bought_for`, `words_of`, `weapon_reach`, `DCS_PER_LEVEL`. It was private to the builder's reachable Damage Classes; kirby-combat 0.48.0 reads the same one. No cost moves.
+- A narrow Weaponmaster now also counts with a weapon built as a Compound Power whose name its words give (`labels_of`; 6E1 p.119).
+
+### Fixed
+- A narrow Weaponmaster's words named too much. "Long Swords" no longer names a Sword, "sword canes" a Sword, nor "all swords except the Long Sword" a Long Sword: part of a longer name, and any exclusion, is reported as unmeasured instead of counted.
+- "Deadly Blow: HKA vs. normal humans" was read as bought for Normal Damage weapons.
 
 ## 0.15.0 — 2026-12-16
 

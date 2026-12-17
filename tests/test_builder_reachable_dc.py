@@ -532,6 +532,19 @@ def test_a_weaponmaster_that_says_neither_hka_nor_rka_is_reported(provider):
     assert "HKAs or RKAs" in unmeasured[talent]
 
 
+def test_weaponmaster_reaches_a_weapon_built_as_a_compound_by_its_name(provider):
+    """A sword with Reach is one Compound Power holding both (6E1 119)."""
+    from kirby_cost.builder.purchases import CompoundPurchase, buy_compound
+
+    sword = CompoundPurchase(Kind.POWER, "Sword", (
+        _power("HKA", 2, Pick("FOCUS", 0, "OAF"), name="Blade"),
+        _power("STRETCHING", 1, Pick("FOCUS", 0, "OAF"), name="Length")))
+    doc = _armed(provider)
+    doc = apply(doc, buy_compound(doc, sword, template=provider.for_template(doc["template"])))
+    (detail,) = _problems(doc, provider, DC(8, (A.WEAPONMASTER,))).values()
+    assert "Blade: base 6 + Weaponmaster 3" in detail
+
+
 @pytest.mark.parametrize("said, named, other", [
     ("only with shotguns", "Shotgun", "Gun"), ("only with crossbows", "Crossbow", "Bow")])
 def test_weaponmaster_names_whole_words(provider, said, named, other):

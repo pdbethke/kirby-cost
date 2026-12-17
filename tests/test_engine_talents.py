@@ -36,6 +36,9 @@ def test_the_two_talents_and_nothing_else():
     # A Deadly Blow's circumstances are not what it was bought for.
     (_talent("DEADLYBLOW", "Deadly Blow: HKA", said="against normal humans"), BoughtFor.HKA),
     (_talent("DEADLYBLOW", "Deadly Blow: HKA", said="against ranged attackers"), BoughtFor.HKA),
+    (_talent("DEADLYBLOW", "Deadly Blow: HKA vs. normal humans"), BoughtFor.HKA),
+    (_talent("DEADLYBLOW", "Deadly Blow: Normal Damage"), BoughtFor.NORMAL_DAMAGE),
+    (_talent("DEADLYBLOW", "Deadly Blow: normal weapons"), BoughtFor.NORMAL_DAMAGE),
 ])
 def test_what_it_was_bought_for(talent, expected):
     assert bought_for(talent) is expected
@@ -47,6 +50,16 @@ def test_what_it_was_bought_for(talent, expected):
     ("only with swords", "Monofilament Sabre", Reach.UNKNOWN),
     ("only with shotguns", "Gun", Reach.UNKNOWN),
     (None, "Sword", Reach.UNKNOWN),
+    # Part of a longer name, or an exclusion, settles nothing.
+    ("only with Long Swords", "Sword", Reach.UNKNOWN),
+    ("only with Long Swords", "Long Sword", Reach.YES),
+    ("sword canes", "Sword", Reach.UNKNOWN),
+    ("all swords except the Long Sword", "Long Sword", Reach.UNKNOWN),
+    ("any blade but not swords", "Sword", Reach.UNKNOWN),
+    ("anything other than swords", "Sword", Reach.UNKNOWN),
+    ("swords and axes", "Axe", Reach.YES),
+    ("his sword, his knife", "Sword", Reach.YES),
+    ("HKA swords", "Sword", Reach.YES),
 ])
 def test_a_narrow_weaponmaster_reaches_the_weapons_its_words_name(said, label, expected):
     """Words that do not name it settle nothing: whether a sabre is one of
@@ -62,3 +75,18 @@ def test_the_widest_weaponmaster_reaches_every_weapon(option):
 def test_a_deadly_blow_is_not_limited_by_weapon():
     """6E1 113: it cannot be bought for certain weapons; that is Weaponmaster."""
     assert weapon_reach(_talent("DEADLYBLOW", "HKA", said="from ambush"), ("Axe",)) is Reach.YES
+
+
+def test_a_weapon_goes_by_its_own_name_and_what_it_is_part_of():
+    """A weapon with several parts is one Compound Power (6E1 119), whose name
+    is the weapon's; a framework's name counts too. A folder's does not."""
+    from kirby_cost.engine.talents import labels_of
+    from kirby_cost.objects.frameworks.multipower import Multipower
+    from kirby_cost.objects.list import List
+    from kirby_cost.objects.powers.compound_power import CompoundPower
+
+    pool, sword, folder = Multipower(), CompoundPower(), List()
+    pool.name, sword.name, folder.name = "Sword Tricks", "Sword", "Bow"
+    sword.parent, pool.parent = pool, folder
+    blade = SimpleNamespace(name="Blade", main_power=sword, parent=None)
+    assert labels_of(blade) == ("Blade", "Sword", "Sword Tricks")
