@@ -197,12 +197,24 @@ def _row_of(dice: Dice, damage_type: str, advantage: float) -> int:
     return best
 
 
+def damage_class_row(dice: Dice, damage_type: str, *, advantage: float) -> int:
+    """How many Damage Classes these dice are, at what one is worth to the
+    attack's Advantages: their row in that column of 6E2 101, the first that
+    holds them, or the last the column has below them."""
+    _require_type(damage_type)
+    return (_row_of(dice, damage_type, advantage) if advantage
+            else damage_classes(dice, damage_type))
+
+
 def shift_damage_classes(dice: Dice, damage_type: str, dcs: int, *, advantage: float,
                          row: int | None) -> tuple[Dice, int | None]:
-    """``dice`` with ``dcs`` Damage Classes added, for an attack whose
-    Advantages that change how the victim takes damage total ``advantage``
-    (`damage_advantage`): find the dice in that column of 6E2 101 and go down
-    a row for each DC (6E2 100). With none, 1 DC is 1 DC (`add_damage_classes`).
+    """``dice`` with ``dcs`` Damage Classes added, or taken off when negative
+    (Damage Negation, 6E1 183-184), for an attack whose Advantages that change
+    how the victim takes damage total ``advantage`` (`damage_advantage`): find
+    the dice in that column of 6E2 101 and go a row for each DC (6E2 100).
+    With none, 1 DC is 1 DC (`add_damage_classes`), and taking them off a
+    Normal attack leaves its half die, which is not a DC (6E2 99), until its
+    whole dice are gone.
 
     Returns the dice and the row they came to, to hand back as ``row`` when
     more is added: two rows can hold the same dice, and two additions are
@@ -210,16 +222,59 @@ def shift_damage_classes(dice: Dice, damage_type: str, dcs: int, *, advantage: f
     longer holds them (a Drain since).
     """
     _require_type(damage_type)
-    if dcs < 0:
-        raise ValueError(f"can't add a negative number of Damage Classes: {dcs}")
-    if not advantage or not dcs:
-        return add_damage_classes(dice, damage_type, dcs), row
+    if not dcs:
+        return dice, row
+    if not advantage:
+        if dcs > 0:
+            return add_damage_classes(dice, damage_type, dcs), row
+        left = damage_classes(dice, damage_type) + dcs
+        if damage_type == KILLING:
+            return dice_for(max(0, left), KILLING), row
+        return (dice._replace(full=dice.full + dcs) if dice.full + dcs >= 0 else _NOTHING), row
     if row is None or _row_dice(row, damage_type, advantage) != dice:
         row = _row_of(dice, damage_type, advantage)
-    row += dcs
+    row = max(0, row + dcs)
     came_to = _row_dice(row, damage_type, advantage)
-    # Dice the column does not hold start from the row below them.
-    return max(dice, came_to, key=lambda d: _rank(d, damage_type)), row
+    # Dice the column does not hold are counted from the row below them.
+    further = max if dcs > 0 else min
+    return further(dice, came_to, key=lambda d: _rank(d, damage_type)), row
+
+
+def add_strength(dice: Dice, damage_type: str, strength: int, *,
+                 advantage: float) -> tuple[Dice, int | None]:
+    """An attack's dice with STR added, and the row they came to: a Damage
+    Class for each full 5 STR (6E1 242, 6E2 99-100), at what one is worth to
+    its Advantages, and no more than double its own dice. The book's dagger,
+    ½d6 Armor Piercing, stops at 1d6+1 whatever the STR (6E2 99)."""
+    if not advantage:
+        return augment_with_str(dice, damage_type, strength), None
+    came_to, row = shift_damage_classes(
+        dice, damage_type, str_damage_classes(strength), advantage=advantage, row=None)
+    if damage_type == KILLING:
+        twice = dice_for(2 * damage_classes(dice, KILLING), KILLING)
+    else:
+        full, half = divmod(2 * _rank(dice, NORMAL), 2)
+        twice = Dice(full=full, half=bool(half), plus_one=False, minus_one=False)
+    if _rank(came_to, damage_type) > _rank(twice, damage_type):
+        return twice, None
+    return came_to, row
+
+
+def hand_to_hand_dice(dice: Dice, strength: int, *,
+                      advantage: float) -> tuple[Dice, int | None]:
+    """A Hand-To-Hand Attack's dice on top of his STR damage (6E1 231: each
+    die "adds to the character's regular damage from STR"), and the row they
+    came to. Never cut to double the HA: it counts as STR damage itself (6E2
+    99). He must use at least ½d6 of STR, or the HA does nothing (6E1 231).
+    One with Advantages takes his STR as Damage Classes, down its column."""
+    full, half = strike_dice(strength)
+    if not full and not half:
+        return _NOTHING, None
+    if advantage:
+        return shift_damage_classes(dice, NORMAL, str_damage_classes(strength),
+                                    advantage=advantage, row=None)
+    both = half and dice.half
+    return dice._replace(full=dice.full + full + both, half=(half or dice.half) and not both), None
 
 
 # -- Damage Classes of a purchase (6E2 96-98) --------------------------------
@@ -317,3 +372,18 @@ def damage_advantage(power, counts: tuple[DamageAdvantage, ...]) -> float:
     its Damage Classes are in (`shift_damage_classes`)."""
     keep = lambda m: any(a.matches(m) for a in counts)
     return power._advantages_where(keep, keep)
+
+
+#: Damaging attacks of 10 Character Points a die: 1 DC is ½d6 (6E2 97).
+_TEN_POINTS_A_DIE = frozenset({"EGOATTACK"})
+
+
+def damage_class_column(power, counts: tuple[DamageAdvantage, ...]) -> float:
+    """The column of 6E2 101 a purchase's Damage Classes are in: its
+    Advantages that count (`damage_advantage`), or, for a Mental Blast, the
+    Advantage that would bring a 5-point die to the same price. At 10 points
+    a die it is in the +1 column before any Advantage (6E2 97)."""
+    advantage = damage_advantage(power, counts)
+    if (power.xmlid or "").upper() in _TEN_POINTS_A_DIE:
+        return 2 * (1 + advantage) - 1
+    return advantage

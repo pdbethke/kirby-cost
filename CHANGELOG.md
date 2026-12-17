@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added — `kirby_cost.engine.damage`: the rest of the table on 6E2 p.101
+- **`shift_damage_classes` takes a negative `dcs`**: back up the column, as Damage Negation does (6E1 p.183-184), never below nothing.
+- **`add_strength(dice, damage_type, strength, advantage=)`**: STR on a weapon at what a Damage Class is worth to its Advantages, at most double its own dice (6E2 p.99-100).
+- **`hand_to_hand_dice(dice, strength, advantage=)`**: a Hand-To-Hand Attack on top of his STR damage (6E1 p.231).
+- **`damage_class_column(power, counts)`**: the column a purchase is in; a Mental Blast, at 10 points a die, starts in the +1 column (6E2 p.97).
+- **`damage_class_row(dice, damage_type, advantage=)`**: how many Damage Classes some dice are in that column.
+
 ## 0.16.0 — 2026-12-17
 
 ### Added — `kirby_cost.engine.talents`
