@@ -71,6 +71,13 @@ def test_an_avad_with_no_defense_is_refused(empty, heroic):
         _mod(empty, heroic, Pick("AVAD", 0, "VERYRARE"))
 
 
+def test_an_option_alias_does_not_stand_in_for_the_defense(empty, heroic):
+    """An AVAD's defense is asked for by label (6E1 p.325); an `AliasedPick`
+    says only a band's number, so it left the defense unnamed."""
+    with pytest.raises(ValueError, match="AVAD.*DefinedPick"):
+        _mod(empty, heroic, AliasedPick("AVAD", 0, "VERYRARE", alias="12"))
+
+
 def test_a_framework_modifier_is_held_to_the_same_rule(empty, heroic):
     mp = MultipowerPurchase(Kind.POWER, "Tricks", 40, (Pick("UNIFIEDPOWER", 0, None),),
                             (Slot(_blast(), True),))

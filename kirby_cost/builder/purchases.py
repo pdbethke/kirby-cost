@@ -339,7 +339,8 @@ def _pick(owner: str, pick: Pick, entry: Any) -> Obj:
         if pick.option is None:
             raise ValueError(
                 f"{owner}: {pick.xmlid} carries an option alias but names no option")
-        if _left_to_define(pick.xmlid, pick.option, entry.options[pick.option].display):
+        if _label(entry) or _left_to_define(
+                pick.xmlid, pick.option, entry.options[pick.option].display):
             raise ValueError(f"{owner}: {pick.xmlid} is the player's to define; "
                              f"buy it as a DefinedPick")
         out["option_alias"] = pick.alias

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **An `AliasedPick` no longer buys a Modifier the template asks the player to define by label.** `AliasedPick("AVAD", 0, "VERYRARE", alias="12")` bought an Attack Versus Alternate Defense with no defense named (6E1 p.325); it is refused, as a plain `Pick` is.
+
 ## 0.17.0 — 2026-12-18
 
 ### Added — `kirby_cost.engine.damage`: the rest of the table on 6E2 p.101
