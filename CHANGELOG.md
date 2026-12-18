@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.18.0 — 2026-12-18
 
 ### Added — the GM's ruling on doubling (6E2 p.99-100)
 - **`Doubling`** (`kirby_cost.engine.damage`): what may no more than double an attack's base Damage Classes, as the GM rules: `NOTHING`, `STRENGTH` (his STR alone) or `EVERYTHING` he adds. The book's guideline holds "unless he rules otherwise", so the ruling is stated, never assumed.
