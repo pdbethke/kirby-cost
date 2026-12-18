@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.17.0 — 2026-12-18
 
 ### Added — `kirby_cost.engine.damage`: the rest of the table on 6E2 p.101
 - **`shift_damage_classes` takes a negative `dcs`**: back up the column, as Damage Negation does (6E1 p.183-184), never below nothing.
