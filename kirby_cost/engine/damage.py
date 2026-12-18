@@ -12,6 +12,7 @@ which is what made it dangerous.
 """
 from __future__ import annotations
 
+from enum import Enum
 from typing import NamedTuple
 
 NORMAL = "normal"
@@ -240,6 +241,33 @@ def shift_damage_classes(dice: Dice, damage_type: str, dcs: int, *, advantage: f
     return further(dice, came_to, key=lambda d: _rank(d, damage_type)), row
 
 
+class Doubling(str, Enum):
+    """What may no more than double an attack's base Damage Classes: the GM's
+    ruling on the guideline of 6E2 99 ("unless he rules otherwise"). A weapon
+    with a STR Minimum is doubled at most by STR whatever he rules (6E2 199)."""
+
+    #: No limit.
+    NOTHING = "nothing"
+    #: His STR alone may no more than double it.
+    STRENGTH = "strength"
+    #: Everything he adds together may no more than double it: STR, Combat
+    #: Skill Levels, a Haymaker, Martial Maneuvers, movement (6E2 99).
+    EVERYTHING = "everything"
+
+
+def at_most_double(dice: Dice, base: Dice, damage_type: str) -> Dice:
+    """``dice``, or double the ``base`` attack when they are more than that
+    (6E2 99-100). Double is counted in the base's own Damage Classes: the
+    book's dagger, 1/2d6 Killing, is 2 DCs and stops at 4, 1d6+1."""
+    _require_type(damage_type)
+    if damage_type == KILLING:
+        twice = dice_for(2 * damage_classes(base, KILLING), KILLING)
+    else:
+        full, half = divmod(2 * _rank(base, NORMAL), 2)
+        twice = Dice(full=full, half=bool(half), plus_one=False, minus_one=False)
+    return twice if _rank(dice, damage_type) > _rank(twice, damage_type) else dice
+
+
 def add_strength(dice: Dice, damage_type: str, strength: int, *,
                  advantage: float) -> tuple[Dice, int | None]:
     """An attack's dice with STR added, and the row they came to: a Damage
@@ -250,14 +278,8 @@ def add_strength(dice: Dice, damage_type: str, strength: int, *,
         return augment_with_str(dice, damage_type, strength), None
     came_to, row = shift_damage_classes(
         dice, damage_type, str_damage_classes(strength), advantage=advantage, row=None)
-    if damage_type == KILLING:
-        twice = dice_for(2 * damage_classes(dice, KILLING), KILLING)
-    else:
-        full, half = divmod(2 * _rank(dice, NORMAL), 2)
-        twice = Dice(full=full, half=bool(half), plus_one=False, minus_one=False)
-    if _rank(came_to, damage_type) > _rank(twice, damage_type):
-        return twice, None
-    return came_to, row
+    cut = at_most_double(came_to, dice, damage_type)
+    return (cut, None) if cut != came_to else (came_to, row)
 
 
 def hand_to_hand_dice(dice: Dice, strength: int, *,

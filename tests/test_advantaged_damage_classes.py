@@ -182,3 +182,29 @@ def _provider():
 ])
 def test_the_row_dice_stand_at(dice, kind, advantage, row):
     assert damage_class_row(_d(dice), kind, advantage=advantage) == row
+
+
+# -- No more than double the base attack (6E2 99-100) ------------------------
+
+def test_the_three_rulings_a_gm_can_make_on_doubling():
+    from kirby_cost.engine.damage import Doubling
+
+    assert {d.value for d in Doubling} == {"nothing", "strength", "everything"}
+
+
+@pytest.mark.parametrize("kind, dice, base, left", [
+    # The book's dagger: 1/2d6 Killing is 2 DCs, so 4 DCs, 1d6+1 (6E2 99).
+    ("killing", "2d6", "½d6", "1d6+1"),
+    ("killing", "1d6+1", "½d6", "1d6+1"),
+    ("killing", "1d6", "½d6", "1d6"),
+    # Brak's: 1d6-1 Killing is 2 DCs too (6E2 100).
+    ("killing", "2½d6", "1d6-1", "1d6+1"),
+    # A Normal half die doubles to a whole one.
+    ("normal", "9d6", "3½d6", "7d6"),
+    ("normal", "6d6", "3½d6", "6d6"),
+    ("normal", "13d6", "4d6", "8d6"),
+])
+def test_dice_are_cut_to_double_the_base_attack(kind, dice, base, left):
+    from kirby_cost.engine.damage import at_most_double
+
+    assert at_most_double(_d(dice), _d(base), kind) == _d(left)

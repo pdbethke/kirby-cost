@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added — the GM's ruling on doubling (6E2 p.99-100)
+- **`Doubling`** (`kirby_cost.engine.damage`): what may no more than double an attack's base Damage Classes, as the GM rules: `NOTHING`, `STRENGTH` (his STR alone) or `EVERYTHING` he adds. The book's guideline holds "unless he rules otherwise", so the ruling is stated, never assumed.
+- **`at_most_double(dice, base, damage_type)`**: the dice, or double the base attack when they are more. Double is counted in the base's own Damage Classes: ½d6 Killing stops at 1d6+1 (6E2 p.99). `add_strength` now cuts through it; its results are unchanged.
+
 ## 0.17.1 — 2026-12-18
 
 ### Fixed
