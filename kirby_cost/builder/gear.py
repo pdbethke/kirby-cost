@@ -277,7 +277,7 @@ def listed(hero, doc: dict, gear: Gear, *, template_provider) -> tuple[set[str],
             off.append(Problem(
                 Problem.Kind.NOT_ON_THE_GEAR_LIST, str(obj.id), None,
                 f"{_name(obj)} is not on the campaign's gear list; in a money "
-                f"campaign the GM's list says what gear there is (6E2 p.198)"))
+                f"campaign the GM's list says what gear there is (6E2 p.198)", None))
     return on, off
 
 
@@ -311,7 +311,7 @@ def check(hero, doc: dict, gear: Gear, *, template_provider) -> tuple[list, obje
         return [Problem(
             Problem.Kind.PAID_GEAR_IN_EQUIPMENT, str(obj.id), None,
             f"{_name(obj)} is a weapon or armor in Equipment; in a points campaign "
-            f"it is a Power bought with points (6E2 p.198)")
+            f"it is a Power bought with points (6E2 p.198)", None)
             for obj in _top_level_equipment(hero) if _is_weapon_or_armor(obj, hero)
         ], hero, doc
     on, off = listed(hero, doc, gear, template_provider=template_provider)

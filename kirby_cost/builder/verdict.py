@@ -36,6 +36,7 @@ from kirby_cost.io.build_json import build_from_json
 
 if TYPE_CHECKING:
     from kirby_cost.builder.gear import Gear
+    from kirby_cost.builder.limits import Limit
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,9 @@ class Problem:
     #: The modifier at fault, or None.
     xmlid: str | None
     detail: str
+    #: The `Limit` it breaks or cannot settle (OVER_LIMIT, UNMEASURED); None
+    #: for any other kind.
+    limit: "Limit | None"
 
 
 @dataclass(frozen=True)
@@ -99,7 +103,7 @@ def _removed(doc: dict):
         here = str(obj["id"]) if obj.get("id") is not None else owner
         if rules.is_removed(obj.get("xmlid")):
             yield Problem(Problem.Kind.REMOVED_FROM_CAMPAIGN, here, obj["xmlid"],
-                          f"{obj['xmlid']} is removed from this campaign")
+                          f"{obj['xmlid']} is removed from this campaign", None)
         for key in _NESTED:
             for child in obj.get(key) or []:
                 yield from walk(child, here)
@@ -128,13 +132,13 @@ def judge(doc: dict, *, limits: tuple, template_provider, gear: Gear) -> BuildVe
             problems.append(Problem(
                 Problem.Kind.ILLEGAL_MODIFIER,
                 str(finding.slot_id or obj.id), finding.modifier_xmlid,
-                finding.verdict.reason))
+                finding.verdict.reason, None))
     total, unspent = hero.total_points, hero.points_unspent
     if unspent < 0:
         problems.append(Problem(
             Problem.Kind.OVER_POINTS, None, None,
             f"spends {total:g} points of {hero.spendable_points:g}: "
-            f"{-unspent:g} over (6E1 p.28)"))
+            f"{-unspent:g} over (6E1 p.28)", None))
     gear_problems, m_hero, m_doc = _gear.check(hero, doc, gear,
                                                template_provider=template_provider)
     problems.extend(gear_problems)

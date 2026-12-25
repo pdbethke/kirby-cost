@@ -273,9 +273,14 @@ def _framework(obj):
     return parent if isinstance(parent, (Multipower, VariablePowerPool)) else None
 
 
+def reserve_of(multipower) -> int:
+    """A Multipower's reserve: its base cost before Advantages (6E1 402)."""
+    return int(round(multipower.base_cost))
+
+
 def pool_of(obj) -> int | None:
     """The points ``obj``'s framework can have on at once: a Multipower's
-    reserve, its base cost before Advantages (6E1 402); a VPP's Pool, in
+    reserve (`reserve_of`); a VPP's Pool, in
     Real Points (6E1 409). None when ``obj`` is in neither."""
     from kirby_cost.objects.frameworks.vpp import VariablePowerPool
 
@@ -284,7 +289,7 @@ def pool_of(obj) -> int | None:
         return None
     if isinstance(fw, VariablePowerPool):
         return int(round(fw.pool_cost))
-    return int(round(fw.base_cost))
+    return reserve_of(fw)
 
 
 def shares(slot, *, hero) -> list[Share]:

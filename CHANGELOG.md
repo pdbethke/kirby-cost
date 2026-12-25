@@ -4,6 +4,11 @@
 
 ### Changed (breaking) — a gear list item states the template it is built on
 - **`ListedItem(purchase, template)`** is what `Gear.items` holds; a bare purchase is refused. `judge` buys each item on its own template and reads the character's Equipment on that template too before comparing. A Heroic gun has a STR Minimum, which the Superheroic template lacks: a list naming one was refused outright for every Superheroic character, whether or not they carried it, and their copy of a listed gun would not have matched. What a character is built on does not decide what gear exists; the GM's list does (6E2 p.198).
+- **`Problem.limit`** (required): the `Limit` an `OVER_LIMIT` or `UNMEASURED` problem is about, None for any other kind. Several limits report `OVER_LIMIT`, and a reader had only the words to tell them apart.
+
+### Added
+- **`Limit.Kind.BUILD_TOTAL`**: what a character is built on, his points spent less the experience the build states (6E1 p.28), so spending earned experience never breaks it.
+- **`Limit.Kind.MULTIPOWER_RESERVE`**: each Multipower's reserve before Advantages (6E1 402), in powers and equipment. A Variable Power Pool is not one. `engine.allocation.reserve_of` is the one reading of it.
 
 ## 0.18.0 — 2026-12-18
 

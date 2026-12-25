@@ -386,3 +386,72 @@ def test_a_purchase_priced_by_its_own_rule_and_not_the_core_is_refused():
         damage_classes_of(OwnPricing(), BOOK_DAMAGE_ADVANTAGES)
 
 
+
+
+# -- The build total, and a Multipower's reserve --------------------------------
+
+def TOTAL(n):
+    return Limit(Limit.Kind.BUILD_TOTAL, n, None, None, None, None)
+
+
+def RESERVE(n):
+    return Limit(Limit.Kind.MULTIPOWER_RESERVE, n, None, None, None, None)
+
+
+def _over(doc, provider, *limits):
+    verdict = judge(doc, limits=limits, template_provider=provider, gear=POINTS)
+    return [p for p in verdict.problems if p.kind is Problem.Kind.OVER_LIMIT]
+
+
+def test_the_build_total_leaves_out_the_experience_he_earned(provider):
+    """Ravel spends 450: 400 Total Points and the 50 experience he earned
+    (6E1 p.28), so he is a 400-point character."""
+    assert _over(_authored("Ravel"), provider, TOTAL(400)) == []
+    (p,) = _over(_authored("Ravel"), provider, TOTAL(399))
+    assert (p.hd_id, p.xmlid) == (None, None)
+    assert p.detail == "points spent apart from experience 400; the limit is 399"
+
+
+def test_the_build_total_reads_the_experience_the_doc_states(provider):
+    """Whoever keeps the experience states it: with 20 earned, the same
+    build is a 430-point character."""
+    doc = {**_authored("Ravel"), "experience": 20}
+    (p,) = _over(doc, provider, TOTAL(400))
+    assert p.detail == "points spent apart from experience 430; the limit is 400"
+
+
+def test_a_multipowers_reserve_is_measured_and_his_vpp_is_not(provider):
+    assert _over(_authored("Ravel"), provider, RESERVE(45)) == []
+    (p,) = _over(_authored("Ravel"), provider, RESERVE(44))
+    assert p.hd_id == RAVEL_MULTIPOWER
+    assert p.detail == "Multipower reserve 45; the limit is 44"
+
+
+def test_a_reserve_is_measured_before_its_advantages(provider):
+    """6E1 402: the reserve is its base cost; an Advantage on it does not
+    make the pool bigger."""
+    doc = _authored("Ravel")
+    (mp,) = [o for o in doc["powers"] if o["id"] == RAVEL_MULTIPOWER]
+    (storm,) = [o for o in doc["powers"] if o["id"] == "1648350992201"]
+    mp["modifiers"] = [*mp.get("modifiers", []),
+                       *[m for m in storm["modifiers"] if m["xmlid"] == "PENETRATING"]]
+    assert _over(doc, provider, RESERVE(45)) == []
+
+
+def test_a_multipower_bought_as_equipment_is_measured(provider):
+    doc = _authored("Ravel")
+    moved = [o for o in doc["powers"]
+             if RAVEL_MULTIPOWER in (o["id"], o.get("parent"))]
+    doc = {**doc, "powers": [o for o in doc["powers"] if o not in moved],
+           "equipment": [*doc["equipment"], *moved]}
+    assert [p.hd_id for p in _over(doc, provider, RESERVE(44))] == [RAVEL_MULTIPOWER]
+
+
+def test_a_problem_names_the_limit_it_breaks(provider):
+    """Several limits report OVER_LIMIT; each says which was broken, so no
+    reader has to parse the words. Any other problem names none."""
+    limits = (TOTAL(399), RESERVE(44), AP(44))
+    broken = {p.limit for p in _over(_authored("Ravel"), provider, *limits)}
+    assert broken == set(limits)
+    verdict = judge(_authored("Bokor"), limits=(), template_provider=provider, gear=POINTS)
+    assert verdict.problems and all(p.limit is None for p in verdict.problems)

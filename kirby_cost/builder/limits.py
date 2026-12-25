@@ -45,7 +45,12 @@ class Limit:
     build AT the limit is inside it."""
 
     class Kind(Enum):
+        #: What the character is built on: the points spent apart from the
+        #: experience the doc states (6E1 p.28).
+        BUILD_TOTAL = "build_total"
         ACTIVE_POINTS = "active_points"
+        #: Each Multipower's reserve, before Advantages (6E1 402).
+        MULTIPOWER_RESERVE = "multipower_reserve"
         DAMAGE_CLASSES = "damage_classes"
         CHARACTERISTIC_MAX = "characteristic_max"
         PD = "pd"
@@ -183,6 +188,29 @@ def _active_points(hero, limit, doc, template_provider):
         yield str(obj.id), "Active Points", obj.active_cost
 
 
+def _build_total(hero, limit, doc, template_provider):
+    """What the character is built on: his points spent, less his experience.
+    A campaign builds characters on so many Total Points (6E1 p.28), and
+    experience is earned on top of them (`LoadedHero.spendable_points` adds
+    it), so spending what he earned never puts him over. The experience is
+    the doc's own; a campaign that keeps its own ledger judges a doc stating
+    the ledger's figure."""
+    yield (None, "points spent apart from experience",
+           hero.total_points - hero.experience)
+
+
+def _multipower_reserve(hero, limit, doc, template_provider):
+    """Every Multipower's reserve, in powers and equipment: the points its
+    slots share, before Advantages (6E1 402; `allocation.reserve_of`)."""
+    from kirby_cost.engine.allocation import reserve_of
+    from kirby_cost.objects.frameworks import is_multipower
+
+    for section in ("powers", "equipment"):
+        for obj in getattr(hero, section):
+            if is_multipower(obj):
+                yield str(obj.id), "Multipower reserve", reserve_of(obj)
+
+
 def _characteristic(hero, limit, doc, template_provider):
     """A characteristic's value as the character fights: in his Hero
     identity, so a purchase bought Only In Hero ID counts (`model.activation`).
@@ -257,6 +285,8 @@ def _damage_classes(hero, limit, doc, template_provider):
 
 
 _MEASURES = {
+    Limit.Kind.BUILD_TOTAL: _build_total,
+    Limit.Kind.MULTIPOWER_RESERVE: _multipower_reserve,
     Limit.Kind.ACTIVE_POINTS: _active_points,
     Limit.Kind.DAMAGE_CLASSES: _damage_classes,
     Limit.Kind.CHARACTERISTIC_MAX: _characteristic,
@@ -299,8 +329,8 @@ def measure_all(hero, doc: dict, limits: tuple, *, template_provider):
                 if r.dcs > limit.maximum:
                     problems.append(Problem(
                         Problem.Kind.OVER_LIMIT, r.hd_id, None,
-                        f"{r.describe()}; the limit is {limit.maximum}"))
-            problems.extend(Problem(Problem.Kind.UNMEASURED, u.hd_id, None, u.detail)
+                        f"{r.describe()}; the limit is {limit.maximum}", limit))
+            problems.extend(Problem(Problem.Kind.UNMEASURED, u.hd_id, None, u.detail, limit)
                             for u in unmeasured)
             continue
         for hd_id, what, measured in measure(
@@ -308,7 +338,7 @@ def measure_all(hero, doc: dict, limits: tuple, *, template_provider):
             if measured > limit.maximum:
                 problems.append(Problem(
                     Problem.Kind.OVER_LIMIT, hd_id, None,
-                    f"{what} {measured:g}; the limit is {limit.maximum}"))
+                    f"{what} {measured:g}; the limit is {limit.maximum}", limit))
     return problems
 
 
