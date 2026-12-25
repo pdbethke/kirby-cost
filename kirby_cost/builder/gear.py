@@ -24,15 +24,25 @@ section is money gear, Powers is points gear. So:
   does not want one removes it from the campaign (`CampaignRules.remove`,
   Peter 2026-12-02), and a list naming it is then refused when bought.
 
+EACH ITEM IS READ ON ITS OWN TEMPLATE (Peter, 2026-12-25). A Heroic gun
+carries a STR Minimum, which the Superheroic template does not have: bought
+on a Superheroic character's template the list was refused outright, and his
+copy of the gun priced without it never matched. So a `ListedItem` states the
+template it is built on, the list buys it there, and the character's Equipment
+is read there too before the two are compared. What he is built on does not
+decide what gear exists; the GM's list does (6E2 p.198).
+
 NO DEFAULTS: both fields of `Gear` are required, a points campaign states
 an empty list, and kirby-cost never imports a list (the caller passes it).
 """
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass
 from enum import Enum
 from typing import Iterator
 
+from kirby_cost.builder.new import Template, new_build
 from kirby_cost.builder.purchases import (
     SPLIT_DEFENCES, CompoundPurchase, Kind, MultipowerPurchase, Purchase, VariablePowerPoolPurchase,
 )
@@ -49,33 +59,47 @@ class GearEconomy(Enum):
 
 
 @dataclass(frozen=True)
+class ListedItem:
+    """One thing on the GM's list: an Equipment purchase, a Multipower among
+    them if the GM likes, and the template it is built on."""
+
+    purchase: Purchase | MultipowerPurchase | VariablePowerPoolPurchase | CompoundPurchase
+    template: Template
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.purchase, (Purchase, *_FRAMEWORK_ITEMS)):
+            raise ValueError(f"not a Purchase or a framework purchase: {self.purchase!r}")
+        if not isinstance(self.template, Template):
+            raise ValueError(f"template must be a Template, not {self.template!r}")
+        if self.purchase.kind is not Kind.EQUIPMENT:
+            what = getattr(self.purchase, "xmlid", type(self.purchase).__name__)
+            raise ValueError(
+                f"{what} ({self.purchase.name!r}) is a {self.purchase.kind.name} purchase; "
+                f"a gear list holds Equipment only")
+
+
+@dataclass(frozen=True)
 class Gear:
-    """The campaign's gear economy and, for MONEY, the GM's list: Equipment
-    purchases, a Multipower among them if the GM likes."""
+    """The campaign's gear economy and, for MONEY, the GM's list."""
 
     economy: GearEconomy
-    items: tuple[Purchase | MultipowerPurchase | VariablePowerPoolPurchase
-                 | CompoundPurchase, ...]
+    items: tuple[ListedItem, ...]
 
     def __post_init__(self) -> None:
         if not isinstance(self.economy, GearEconomy):
             raise ValueError(f"economy must be a GearEconomy, not {self.economy!r}")
         if not isinstance(self.items, tuple):
             raise ValueError(
-                f"items must be a tuple of Purchase (() for none), "
+                f"items must be a tuple of ListedItem (() for none), "
                 f"not {type(self.items).__name__}")
         if self.economy is GearEconomy.POINTS and self.items:
             raise ValueError(
                 "a points campaign has no gear list: its weapons and armor are "
                 "Powers bought with points (6E2 p.198)")
         for item in self.items:
-            if not isinstance(item, (Purchase, *_FRAMEWORK_ITEMS)):
-                raise ValueError(f"not a Purchase or a framework purchase: {item!r}")
-            if item.kind is not Kind.EQUIPMENT:
-                what = getattr(item, "xmlid", type(item).__name__)
+            if not isinstance(item, ListedItem):
                 raise ValueError(
-                    f"{what} ({item.name!r}) is a {item.kind.name} purchase; "
-                    f"a gear list holds Equipment only")
+                    f"not a ListedItem (a purchase and the template it is built on): {item!r}")
 
 
 def _is_folder(obj) -> bool:
@@ -196,21 +220,27 @@ def _fingerprint(obj, hero) -> tuple:
             _multiset((getattr(s, "ultra", None), _fingerprint(s, hero)) for s in held))
 
 
-def _listed_shapes(doc: dict, gear: Gear, *, template_provider) -> set[tuple]:
-    """The list's items, bought into a scratch build on ``doc``'s own
-    template and loaded by the same loader as the build being judged."""
+def _equipment_on(template: Template, equipment: list, *, template_provider):
+    """``equipment`` (a doc's section) loaded in an empty build on ``template``."""
+    from kirby_cost.io.build_json import build_from_json
+
+    scratch = new_build(template, template_provider=template_provider, name="gear list",
+                        base_points=0, disad_points=0, experience=0)
+    return build_from_json({**scratch, "equipment": equipment})
+
+
+def _listed_shapes(purchases, template: Template, *, template_provider) -> set[tuple]:
+    """The list's ``purchases`` built on ``template``, bought into a scratch
+    build and loaded by the same loader as the build being judged."""
     from kirby_cost.builder.edits import apply
-    from kirby_cost.builder.new import Template, new_build
     from kirby_cost.builder.purchases import (
         buy, buy_compound, buy_multipower, buy_variable_power_pool,
     )
-    from kirby_cost.io.build_json import build_from_json
 
-    template = Template(doc["template"])
     chain = template_provider.for_template(template.value)
     scratch = new_build(template, template_provider=template_provider, name="gear list",
                         base_points=0, disad_points=0, experience=0)
-    for item in gear.items:
+    for item in purchases:
         if isinstance(item, MultipowerPurchase):
             edits = buy_multipower(scratch, item, template=chain)
         elif isinstance(item, CompoundPurchase):
@@ -220,21 +250,30 @@ def _listed_shapes(doc: dict, gear: Gear, *, template_provider) -> set[tuple]:
         else:
             edits = [buy(scratch, item, template=chain)]
         scratch = apply(scratch, edits)
-    listed_hero = build_from_json(scratch)
+    listed_hero = _equipment_on(template, scratch["equipment"],
+                                template_provider=template_provider)
     return {_fingerprint(obj, listed_hero) for obj in _top_level_equipment(listed_hero)}
 
 
 def listed(hero, doc: dict, gear: Gear, *, template_provider) -> tuple[set[str], list]:
     """The ids of ``hero``'s top-level Equipment that is on ``gear``'s list,
-    and a ``NOT_ON_THE_GEAR_LIST`` problem for each one that is not."""
+    and a ``NOT_ON_THE_GEAR_LIST`` problem for each one that is not. The
+    Equipment of ``doc`` is compared with each item on the item's template."""
     from kirby_cost.builder.verdict import Problem
 
-    shapes = _listed_shapes(doc, gear, template_provider=template_provider)
-    on, off = set(), []
+    by_template: dict[Template, list] = {}
+    for item in gear.items:
+        by_template.setdefault(item.template, []).append(item.purchase)
+    on: set[str] = set()
+    for template, purchases in by_template.items():
+        shapes = _listed_shapes(purchases, template, template_provider=template_provider)
+        carried = _equipment_on(template, copy.deepcopy(doc["equipment"]),
+                                template_provider=template_provider)
+        on |= {str(obj.id) for obj in _top_level_equipment(carried)
+               if _fingerprint(obj, carried) in shapes}
+    off = []
     for obj in _top_level_equipment(hero):
-        if _fingerprint(obj, hero) in shapes:
-            on.add(str(obj.id))
-        else:
+        if str(obj.id) not in on:
             off.append(Problem(
                 Problem.Kind.NOT_ON_THE_GEAR_LIST, str(obj.id), None,
                 f"{_name(obj)} is not on the campaign's gear list; in a money "
@@ -247,8 +286,6 @@ def without(doc: dict, hd_ids: set[str]) -> dict:
     child of one) taken out: what the power limits measure in a money
     campaign, whose listed gear the GM's list limits instead (6E2 p.198;
     Peter, 2026-12-01)."""
-    import copy
-
     gone = {str(i) for i in hd_ids}
     while True:   # until no entry's parent is gone: order-independent
         more = {str(e["id"]) for e in doc["equipment"]
@@ -284,4 +321,4 @@ def check(hero, doc: dict, gear: Gear, *, template_provider) -> tuple[list, obje
     return off, build_from_json(rest), rest
 
 
-__all__ = ["Gear", "GearEconomy", "check", "listed", "without"]
+__all__ = ["Gear", "GearEconomy", "ListedItem", "check", "listed", "without"]

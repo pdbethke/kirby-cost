@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 
 from kirby_cost.builder import (
-    AliasedPick, DefensePurchase, Gear, GearEconomy, Kind, Limit, Pick, Problem, Purchase, Template,
+    AliasedPick, DefensePurchase, Gear, GearEconomy, Kind, Limit, ListedItem, Pick, Problem, Purchase, Template,
     apply, buy, judge, new_build,
 )
 from kirby_cost.io.build_json import build_from_json, to_build_json
@@ -44,6 +44,10 @@ def _vest():
                            (Pick("FOCUS", 0, "OIF"),), None, 4, 4, 0, 0)
 
 
+def _on_heroic(purchase):
+    return ListedItem(purchase, Template.HEROIC)
+
+
 def _goggles():
     return Purchase(Kind.EQUIPMENT, "NIGHTVISION", 0, "test goggles", None, (),
                     (Pick("FOCUS", 0, "OIF"),), None)
@@ -71,17 +75,28 @@ def test_judge_requires_gear(provider, heroic):
 
 def test_points_with_a_list_is_refused():
     with pytest.raises(ValueError, match="points campaign has no gear list"):
-        Gear(GearEconomy.POINTS, (_sword(),))
+        Gear(GearEconomy.POINTS, (_on_heroic(_sword()),))
 
 
 def test_a_power_is_not_gear():
     with pytest.raises(ValueError, match="HKA"):
-        Gear(GearEconomy.MONEY, (_sword(kind=Kind.POWER),))
+        _on_heroic(_sword(kind=Kind.POWER))
 
 
 def test_items_must_be_a_tuple():
     with pytest.raises(ValueError, match="tuple"):
-        Gear(GearEconomy.MONEY, [_sword()])
+        Gear(GearEconomy.MONEY, [_on_heroic(_sword())])
+
+
+def test_a_bare_purchase_is_not_a_listed_item():
+    """No default template: a purchase alone does not say what it is built on."""
+    with pytest.raises(ValueError, match="ListedItem"):
+        Gear(GearEconomy.MONEY, (_sword(),))
+
+
+def test_a_listed_item_states_a_template():
+    with pytest.raises(ValueError, match="Template"):
+        ListedItem(_sword(), "builtIn.Heroic6E.hdt")
 
 
 # ── POINTS ────────────────────────────────────────────────────────────────
@@ -121,7 +136,8 @@ def test_points_totals_unchanged(provider, heroic):
 # ── MONEY: on the list or not ─────────────────────────────────────────────
 
 def _money(*items):
-    return Gear(GearEconomy.MONEY, tuple(items))
+    """A list of ``items``, each built on the Heroic template."""
+    return Gear(GearEconomy.MONEY, tuple(_on_heroic(i) for i in items))
 
 
 def _gear_problems(doc, provider, gear):
@@ -334,13 +350,13 @@ def _with_arms(provider, heroic, arms):
 
 
 def test_gear_holds_a_multipower():
-    assert Gear(GearEconomy.MONEY, (_arms(),)).items == (_arms(),)
+    assert _money(_arms()).items == (ListedItem(_arms(), Template.HEROIC),)
 
 
 def test_a_power_multipower_is_not_gear():
     mp = MultipowerPurchase(Kind.POWER, "x", 30, (), (Slot(_sword(kind=Kind.POWER), fixed=True),))
     with pytest.raises(ValueError, match="POWER"):
-        Gear(GearEconomy.MONEY, (mp,))
+        _on_heroic(mp)
 
 
 def test_money_listed_multipower_is_fine(provider, heroic):
@@ -420,3 +436,55 @@ def test_money_vpp_round_trips_through_hdc(provider, heroic, tmp_path):
     write_hdc(build_from_json(doc), path)
     reloaded = to_build_json(HDCLoader().load_file(str(path)))
     assert _gear_problems(reloaded, provider, _money(_kit())) == ()
+
+
+# ── MONEY: an item is read on its own template, whatever the character's
+#    (Peter, 2026-12-25: a superheroic character may carry a Heroic gun) ──
+
+def _gun(strength="5"):
+    """A pistol with a STR Minimum, which only the Heroic template has."""
+    return Purchase(Kind.EQUIPMENT, "RKA", 1, "test pistol", None, (),
+                    (Pick("FOCUS", 0, "OAF"), Pick("REALWEAPON", 0, None),
+                     AliasedPick("STRMINIMUM", 0, "4-8", strength)), "PD")
+
+
+def _superhero(provider, heroic, *purchases):
+    """A Superheroic build carrying ``purchases``, each bought on the Heroic template."""
+    doc = new_build(Template.SUPERHEROIC, template_provider=provider, name="Test Hero",
+                    base_points=400, disad_points=0, experience=0)
+    return {**doc, "equipment": _doc(provider, heroic, *purchases)["equipment"]}
+
+
+def test_a_heroic_gun_on_the_list_refuses_no_superhero(provider, heroic):
+    """The defect: a list naming a Heroic item could not be bought on a Superheroic build's
+    template, so a character who never touched the gun was refused."""
+    assert _gear_problems(_superhero(provider, heroic), provider, _money(_gun())) == ()
+
+
+def test_a_superhero_carries_a_listed_heroic_gun(provider, heroic):
+    doc = _superhero(provider, heroic, _gun())
+    assert _gear_problems(doc, provider, _money(_gun())) == ()
+
+
+def test_a_superheros_gun_that_is_not_the_listed_one_is_named(provider, heroic):
+    doc = _superhero(provider, heroic, _gun(strength="8"))
+    kinds = {p.kind for p in _gear_problems(doc, provider, _money(_gun()))}
+    assert Problem.Kind.NOT_ON_THE_GEAR_LIST in kinds
+
+
+def test_a_list_may_hold_items_of_two_templates(provider, heroic):
+    """The same list serves both: a Heroic gun and a Superheroic item."""
+    gear = Gear(GearEconomy.MONEY, (_on_heroic(_gun()),
+                                    ListedItem(_goggles(), Template.SUPERHEROIC)))
+    assert _gear_problems(_superhero(provider, heroic, _gun(), _goggles()), provider, gear) == ()
+
+
+def test_the_limits_leave_a_listed_heroic_gun_out_of_a_superheros_measure(provider, heroic):
+    """The list limits gear, not the power level (6E2 p.198), across templates too."""
+    doc = _superhero(provider, heroic, _gun())
+    cap = Limit(Limit.Kind.ACTIVE_POINTS, 10, characteristic=None, counts=None, doubling=None,
+                adders=None)
+    on = judge(doc, limits=(cap,), template_provider=provider, gear=_money(_gun())).problems
+    off = judge(doc, limits=(cap,), template_provider=provider, gear=_money()).problems
+    assert [p for p in on if p.kind is Problem.Kind.OVER_LIMIT] == []
+    assert [p for p in off if p.kind is Problem.Kind.OVER_LIMIT] != []

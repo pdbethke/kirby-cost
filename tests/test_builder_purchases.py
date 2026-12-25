@@ -16,7 +16,7 @@ import pytest
 
 from kirby_cost.builder import (
     AliasedPick, Kind, NotInTemplate, Pick, Purchase, Section, Template, apply, buy,
-    Gear, GearEconomy, judge, new_build,
+    Gear, GearEconomy, ListedItem, judge, new_build,
 )
 from kirby_cost.io.build_json import build_from_json, to_build_json
 from kirby_cost.io.formats import load_build
@@ -295,7 +295,7 @@ def test_str_minimum_carries_its_number(template):
         assert strmin.selected_option.alias == "12"
     # A money campaign whose list holds this sword (6E2 p.198).
     assert judge(out, limits=(), template_provider=template,
-                 gear=Gear(GearEconomy.MONEY, (sword,))).problems == ()
+                 gear=Gear(GearEconomy.MONEY, (ListedItem(sword, Template.HEROIC),))).problems == ()
 
 
 def test_an_alias_with_no_option_is_refused(ravel, template):

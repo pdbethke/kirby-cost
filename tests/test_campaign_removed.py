@@ -14,7 +14,7 @@ from __future__ import annotations
 import pytest
 
 from kirby_cost.builder import (
-    Gear, GearEconomy, Kind, MultipowerPurchase, Pick, Problem, Purchase, Slot, Template, apply,
+    Gear, GearEconomy, Kind, ListedItem, MultipowerPurchase, Pick, Problem, Purchase, Slot, Template, apply,
     buy, buy_multipower, judge, new_build,
 )
 from kirby_cost.builder.purchases import RemovedFromCampaign
@@ -113,7 +113,7 @@ def test_a_gear_list_naming_a_removed_power_is_refused(provider, heroic):
     with use_campaign_rules(_rules(provider, "RKA")):
         with pytest.raises(RemovedFromCampaign, match="RKA"):
             judge(doc, limits=(), template_provider=provider,
-                  gear=Gear(GearEconomy.MONEY, (rifle,)))
+                  gear=Gear(GearEconomy.MONEY, (ListedItem(rifle, Template.HEROIC),)))
 
 
 # ── judge reports ─────────────────────────────────────────────────────────

@@ -35,7 +35,7 @@ from kirby_cost.builder.edits import (
 from kirby_cost.io.build_json import Section
 from kirby_cost.builder.new import Template, new_build
 from kirby_cost.builder.verdict import BuildVerdict, Problem, judge
-from kirby_cost.builder.gear import Gear, GearEconomy
+from kirby_cost.builder.gear import Gear, GearEconomy, ListedItem
 from kirby_cost.builder.limits import (
     AddedDamage, BOOK_DAMAGE_ADVANTAGES, DamageAdvantage, Limit, LimitError, PowerLevel,
 )
@@ -50,7 +50,7 @@ from kirby_cost.builder.vpp_restriction import (
 )
 
 __all__ = [
-    "Add", "AddedDamage", "AliasedPick", "CompoundPurchase", "DefinedPick", "buy_compound", "BOOK_DAMAGE_ADVANTAGES", "BuildVerdict", "DamageAdvantage", "Edit", "EditConflict", "Gear", "GearEconomy", "Kind", "Limit", "LimitError", "PowerLevel", "Problem", "judge", "NestedPick", "NotInTemplate", "Pick",
+    "Add", "AddedDamage", "AliasedPick", "CompoundPurchase", "DefinedPick", "buy_compound", "BOOK_DAMAGE_ADVANTAGES", "BuildVerdict", "DamageAdvantage", "Edit", "EditConflict", "Gear", "GearEconomy", "Kind", "Limit", "LimitError", "ListedItem", "PowerLevel", "Problem", "judge", "NestedPick", "NotInTemplate", "Pick",
     "DefensePurchase", "MultipowerPurchase", "RemovedFromCampaign", "VariablePowerPoolPurchase", "buy_variable_power_pool", "Purchase", "Slot", "buy_multipower", "Remove", "Replace", "Section", "Template", "apply", "buy",
     "element", "ids", "new_build", "purchases",
     "CLASS_LIMITATIONS", "PoolRestriction", "RestrictionState", "RestrictionUnknown",

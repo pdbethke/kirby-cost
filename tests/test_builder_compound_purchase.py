@@ -11,7 +11,7 @@ import pytest
 from kirby_cost.builder import (
     CompoundPurchase, Kind, Pick, Purchase, Template, apply, buy_compound, judge, new_build,
 )
-from kirby_cost.builder.gear import Gear, GearEconomy
+from kirby_cost.builder.gear import Gear, GearEconomy, ListedItem
 from kirby_cost.io.build_json import build_from_json
 from kirby_cost.objects.powers.compound_power import CompoundPower
 from kirby_cost.template.hdt_provider import HDTTemplateProvider
@@ -76,7 +76,7 @@ def test_compound_refuses_a_skill_kind():
 
 
 def test_gear_lists_a_compound_whole(provider, heroic):
-    gear = Gear(GearEconomy.MONEY, (_compound(2),))
+    gear = Gear(GearEconomy.MONEY, (ListedItem(_compound(2), Template.HEROIC),))
     doc = _bought(provider, heroic, _compound(2))
     assert judge(doc, limits=(), template_provider=provider, gear=gear).problems == ()
     other = _bought(provider, heroic, _compound(3))
