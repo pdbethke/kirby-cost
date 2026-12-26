@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.19.0 — unreleased
+## 0.19.0 — 2026-12-25
 
 ### Changed (breaking) — a gear list item states the template it is built on
 - **`ListedItem(purchase, template)`** is what `Gear.items` holds; a bare purchase is refused. `judge` buys each item on its own template and reads the character's Equipment on that template too before comparing. A Heroic gun has a STR Minimum, which the Superheroic template lacks: a list naming one was refused outright for every Superheroic character, whether or not they carried it, and their copy of a listed gun would not have matched. What a character is built on does not decide what gear exists; the GM's list does (6E2 p.198).
