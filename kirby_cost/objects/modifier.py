@@ -35,8 +35,12 @@ class Modifier(GenericObject):
         # could only guess at.
         if getattr(self, "_alias", ""):
             d["alias"] = self._alias
-        if getattr(self, "private_mod", False):
-            d["private"] = True
+        # Stated either way: the template marks some Advantages private, so an absent key came back
+        # as True for one the character's file says is not, and a Naked Advantage lost its price.
+        d["private"] = bool(self.private_mod)
+        # What the Limitation is, in the player's words ("only at night").
+        if self.comments:
+            d["comments"] = self.comments
         nested = [a.to_build_dict()
                   for a in getattr(self, "_assigned_adders", [])]
         if nested:

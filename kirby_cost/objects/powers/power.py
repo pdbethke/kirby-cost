@@ -32,6 +32,12 @@ class Power(CharAffectingObject):
     )
 
     
+    def to_build_dict(self) -> dict:
+        d = super().to_build_dict()
+        if self.use_standard_effect:
+            d["use_standard_effect"] = True
+        return d
+
     # Static last sense edit timestamp (for sense caching)
     last_sense_edit: float = 0.0
     

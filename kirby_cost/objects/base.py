@@ -749,12 +749,15 @@ class GenericObject(CostMixin, ModifierMixin, XMLAttrsMixin,
             self._requires_all = bool(getattr(tmpl, "requires_all", False))
 
     def _stated_and_declared(self) -> frozenset:
-        """XML attribute names the source stated that this class also reads."""
-        stated = getattr(self, "_source_attrs", None)
-        if not stated:
+        """XML attribute names that outrank the template: what the source stated
+        and this class also reads, and what a build doc's node decided
+        (`BuildNode.decided`)."""
+        stated = getattr(self, "_source_attrs", None) or frozenset()
+        decided = getattr(self, "_decided_attrs", frozenset())
+        if not stated and not decided:
             return frozenset()
         declared = {d.attr for d in type(self).xml_schema()}
-        return frozenset(stated & declared)
+        return frozenset((stated | decided) & declared)
 
     # ── Polymorphic methods (overridden in subclasses) ──────────
     # These remain as methods because subclasses override them.
@@ -1944,6 +1947,7 @@ class GenericObject(CostMixin, ModifierMixin, XMLAttrsMixin,
         #: and lxml writes attributes in the order they were set.
         self._source_attr_order = tuple(_keys()) if callable(_keys) else ()
         self._source_attrs = frozenset(self._source_attr_order)
+        self._decided_attrs = getattr(element, "decided", frozenset())
         #: The raw strings the document used. An attribute we did not change is
         #: echoed back exactly as written, so our formatting never introduces a
         #: difference: HD writes SELECTED="YES" and this engine would render the

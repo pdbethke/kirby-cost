@@ -40,8 +40,9 @@ class ForceWall(Power, xmlid="FORCEWALL"):
 
     def to_build_dict(self) -> dict:
         d = super().to_build_dict()
-        for field in ("length_levels", "height_levels", "body_levels",
-                      "width_levels"):
+        # The PD/ED split is what a fight reads; HD prices the wall by LEVELS (ForceField's rule).
+        for field in ("pd_levels", "ed_levels", "md_levels", "powd_levels",
+                      "length_levels", "height_levels", "body_levels", "width_levels"):
             if getattr(self, field, 0):
                 d[field] = getattr(self, field)
         # Always emitted so total_cost reproduces: the wall's level cost reads

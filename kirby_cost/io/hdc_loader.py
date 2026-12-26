@@ -58,6 +58,10 @@ class BuildNode:
     #: None, the rebuild lost every explicitly-stated empty value (NAME="") and
     #: invented a dozen defaults per element (LVLCOST, SHOWALIAS, QUANTITY...).
     stated: tuple | None = None
+    #: Attributes that outrank the template although no source spoke: a custom
+    #: power's own definition, in a curated document. Separate from ``stated``,
+    #: which also decides what is written back out.
+    decided: frozenset = frozenset()
 
     def get(self, name, default=None):
         v = self.attrs.get(name)

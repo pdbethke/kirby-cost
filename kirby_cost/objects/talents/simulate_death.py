@@ -40,6 +40,12 @@ class SimulateDeath(Talent, xmlid="SIMULATE_DEATH"):
     )
 
     
+    def to_build_dict(self) -> dict:
+        """What its roll is based on."""
+        d = super().to_build_dict()
+        d["characteristic"] = characteristic_string(self.characteristic)
+        return d
+
     def __init__(self, element=None):
         """Initialize a Simulate Death talent."""
         super().__init__(element, self.XMLID)

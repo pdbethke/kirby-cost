@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.20.0 — 2026-12-26
+
+### Fixed — the build doc keeps what a character costs
+`to_build_json` left out what some purchases are priced by, so a build rebuilt from its doc could cost less, or more, than its `.hdc`: 43 of the 899 characters checked, the worst by 897 points. `tests/test_build_doc_keeps_the_cost.py` now holds every corpus character to the file's cost, stored once and stored again.
+- **A Follower, Vehicle or Base** states `base_points`, `disad_points` and `multiples`; **Duplication** states `points` and `multiples`.
+- **`quantity`** (several of one purchase), and a modifier's **`multiplier`**.
+- **A modifier's `private`** is stated either way. The template marks some Advantages private; one whose file says otherwise came back private, and a Naked Advantage lost its price.
+- **`language_similarities`** and **`increased_damage_differentiation`**, the file's own rules the engine acts on, beside the points in the header. Stated only when on.
+
+### Added — what a rebuilt character lost without its cost showing it
+- A custom power's whole definition (`does_body`, `does_damage`, `does_knockback`, `killing`, `defense`, `uses_end`, `visible`, `range`, `duration`, `target`, `end_column`, `use_end_column`), which outranks the template on the way back in (`BuildNode.decided`).
+- Barrier's PD/ED split, `use_standard_effect`, a Linked power's `linked_to`, a Megascale's `scale`, a modifier's `comments`, an adder's `alias` and `private`, a custom skill's `roll`, and what Combat Sense, Simulate Death and Universal Translator roll on (`characteristic`).
+
+A store that keeps the doc in columns needs one for each of these.
+
 ## 0.19.0 — 2026-12-25
 
 ### Changed (breaking) — a gear list item states the template it is built on

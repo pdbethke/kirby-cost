@@ -17,8 +17,14 @@ class Adder(GenericObject):
     """Adder class - extends GenericObject."""
 
     def to_build_dict(self) -> dict:
-        """An adder exports less than a power: no alias or name."""
+        """An adder exports less than a power: no name of its own beside its alias."""
         d = self._build_dict_core()
+        # For a custom adder ("+3 OCV") or an OTHER one (a game HD does not list), the whole of what
+        # it is.
+        if self._alias:
+            d["alias"] = self._alias
+        if self.private_mod:
+            d["private"] = True
         if getattr(self, "_selected", False):
             d["selected"] = True
         # REQUIRED gates whether some skills/perks count an adder's cost at

@@ -78,7 +78,8 @@ _BOOL = {"ultra_slot": "ULTRA_SLOT", "add_modifiers_to_base": "ADD_MODIFIERS_TO_
          "include_in_base": "INCLUDEINBASE",
          # Which pool a power draws END from (6E1 p.205). See
          # SerializationMixin.to_build_dict.
-         "use_end_reserve": "USE_END_RESERVE"}
+         "use_end_reserve": "USE_END_RESERVE",
+         "use_standard_effect": "USESTANDARDEFFECT"}
 # Power-type-specific cost fields the loader reads in a subclass _init and that
 # drive cost but are NOT generic LEVELS/BASECOST:
 #   - ForceWall dimension levels (force_wall.py:42-48): length/height/body/width
@@ -96,7 +97,21 @@ _TYPED_ATTR = {
     # consumer is left guessing which half of 45 is physical.
     "pd_levels": "PDLEVELS", "ed_levels": "EDLEVELS",
     "md_levels": "MDLEVELS", "powd_levels": "POWDLEVELS",
+    # A Follower, Vehicle or Base and a Duplicate: what each is built on, and how many.
+    "base_points": "BASEPOINTS", "disad_points": "DISADPOINTS", "points": "POINTS",
+    "multiples": "NUMBER",
+    # Several of one purchase, an area's multiplier, and a modifier's own words.
+    "quantity": "QUANTITY", "multiplier": "MULTIPLIER", "comments": "COMMENTS",
+    # What a Linked power is linked to, a Megascale's scale, a custom skill's roll.
+    "linked_to": "LINKED_ID", "scale": "SCALE", "roll": "ROLL",
 }
+#: A custom power's own definition (CustomPower.to_build_dict). Read only for one: a maneuver states
+#: RANGE too, as `ranged`.
+_CUSTOM_POWER_ATTR = {"defense": "DEFENSE", "range": "RANGE", "duration": "DURATION",
+                      "target": "TARGET", "end_column": "ENDCOLUMNOUTPUT"}
+_CUSTOM_POWER_BOOL = {"does_body": "DOESBODY", "does_damage": "DOESDAMAGE",
+                      "does_knockback": "DOESKNOCKBACK", "killing": "KILLING", "uses_end": "END",
+                      "visible": "VISIBLE", "use_end_column": "USECUSTOMENDCOLUMN"}
 # Skill cost-mode flags the Skill loader reads in _init (skill.py:654-668). These
 # decide the base cost (familiarity=1 / proficiency=N / 3) and the adder-cost
 # discount path (AdderBasedSkill.total_cost). Without them a skill that defaulted
@@ -167,6 +182,16 @@ def _obj_node(o: dict, child_tag: str | None = None) -> BuildNode:
         for f, hdc in _MANEUVER_BOOL.items():
             if f in o:
                 attrs[hdc] = _yn(bool(o[f]))
+    decided: set[str] = set()
+    if o["xmlid"] == "CUSTOMPOWER":
+        for f, hdc in _CUSTOM_POWER_ATTR.items():
+            if o.get(f) is not None:
+                attrs[hdc] = str(o[f])
+                decided.add(hdc)
+        for f, hdc in _CUSTOM_POWER_BOOL.items():
+            if f in o:
+                attrs[hdc] = _yn(bool(o[f]))
+                decided.add(hdc)
     for field_name, hdc in _TYPED_ATTR.items():
         if o.get(field_name) is not None:
             attrs[hdc] = str(o[field_name])
@@ -235,12 +260,20 @@ def _obj_node(o: dict, child_tag: str | None = None) -> BuildNode:
         tag = "MANEUVER"
     else:
         tag = "POWER"
-    return BuildNode(tag, attrs, kids)
+    return BuildNode(tag, attrs, kids, decided=frozenset(decided))
 
 #: What every build doc states about the whole character. NO DEFAULTS: a
 #: missing one used to become 400 / 75 / 0, a Superheroic hero's budget,
 #: silently (tests/test_build_doc_states_its_points.py).
 _REQUIRED = ("name", "template", "base_points", "disad_points", "experience")
+
+#: The file's own rules (RULES) that the engine acts on: doc key -> (attribute, `Rules` flag). Stated
+#: only when on: HD reads an absent one as off (Rules.java:1237-1242, 1992).
+_RULES = {
+    "language_similarities": ("LANGUAGESIMILARITIESUSED", "_language_similarities_used"),
+    "increased_damage_differentiation": (
+        "USEINCREASEDDAMAGEDIFFERENTIATION", "use_increased_damage_differentiation_flag"),
+}
 
 
 def _root_from_doc(doc: dict[str, Any]) -> BuildNode:
@@ -262,6 +295,9 @@ def _root_from_doc(doc: dict[str, Any]) -> BuildNode:
         if not isinstance(items, list):
             raise BuildDocError(f"build-doc '{key}' must be a list")
         children.append(BuildNode(sec_tag, {}, [_obj_node(o) for o in items]))
+    rules = {attr: _yn(doc[key]) for key, (attr, _) in _RULES.items() if key in doc}
+    if rules:
+        children.append(BuildNode("RULES", rules))
     return BuildNode("CHARACTER", {"TEMPLATE": str(doc["template"])}, children)
 
 def build_from_json(doc: dict[str, Any]) -> LoadedHero:
@@ -317,6 +353,7 @@ def to_build_json(hero: LoadedHero) -> dict[str, Any]:
         "disad_points": hero.disad_points,
         "experience": hero.experience,
     }
+    doc.update({key: True for key, (_, flag) in _RULES.items() if getattr(hero.rules, flag)})
     ids: dict[int, str] = {}
     counter = 0
     for key in _SECTION_TAG:

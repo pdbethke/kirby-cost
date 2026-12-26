@@ -32,6 +32,14 @@ class Follower(Perk, xmlid="FOLLOWER"):
         XMLAttr("FILE_ASSOCIATION", "file_path", omit_if=None),
     )
 
+    def to_build_dict(self) -> dict:
+        """What it is built on and how many there are: its whole price."""
+        d = super().to_build_dict()
+        d["base_points"] = self._base_points
+        d["disad_points"] = self._disad_points
+        d["multiples"] = self.multiples
+        return d
+
     def __init__(self, element=None):
         """Initialize Follower perk."""
         # Set defaults BEFORE super().__init__ which triggers _init()

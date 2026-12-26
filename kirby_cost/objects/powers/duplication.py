@@ -35,6 +35,13 @@ class Duplication(Power, xmlid="DUPLICATION"):
         XMLAttr("MULTIPLIERVAL", "multiplier_val", "int"),
     )
 
+    def to_build_dict(self) -> dict:
+        """What a Duplicate is built on and how many there are: its whole price."""
+        d = super().to_build_dict()
+        d["points"] = self.points
+        d["multiples"] = self.multiples
+        return d
+
     def __init__(self):
         """Initialize a Duplication power."""
         super().__init__()

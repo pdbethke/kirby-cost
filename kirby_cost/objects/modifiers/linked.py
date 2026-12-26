@@ -42,6 +42,13 @@ class Linked(Modifier, xmlid="LINKED"):
         XMLAttr("LESSERVALUE", "lesser_value", "float"),
     )
 
+    def to_build_dict(self) -> dict:
+        """The purchase it is linked to, by HD's ID; -1 is none."""
+        d = super().to_build_dict()
+        if self.linked_to_id != -1:
+            d["linked_to"] = str(self.linked_to_id)
+        return d
+
     def __init__(self, element=None):
         """Initialize a Linked modifier."""
         super().__init__()

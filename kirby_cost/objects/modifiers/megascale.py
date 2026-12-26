@@ -47,6 +47,12 @@ class Megascale(Modifier, xmlid="MEGASCALE"):
         XMLAttr("SCALE", "scale"),
     )
 
+    def to_build_dict(self) -> dict:
+        d = super().to_build_dict()
+        if self.scale:
+            d["scale"] = self.scale
+        return d
+
     def __init__(self, element=None):
         """Initialize a Megascale modifier."""
         super().__init__()

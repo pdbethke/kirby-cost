@@ -116,6 +116,9 @@ class SerializationMixin:
             d["input"] = self.input
         if getattr(self, "levels", 0):
             d["levels"] = self.levels
+        # What an Advantage's area is multiplied by (MULTIPLIER): part of its price.
+        if getattr(self, "multiplier", 1.0) != 1.0:
+            d["multiplier"] = self.multiplier
         base_cost = getattr(self, "_base_cost", 0.0)
         # An explicit BASECOST="0.0" is a statement, and gating on truthiness
         # alone dropped it — the rebuild then fell back to a nonzero template
@@ -195,6 +198,9 @@ class SerializationMixin:
             value = getattr(self, flag, None)
             if value is not None:
                 d[flag] = bool(value)
+        # Several of one purchase (HD's QUANTITY) cost 5 points a doubling.
+        if getattr(self, "_quantity", 1) != 1:
+            d["quantity"] = self._quantity
         # Which pool the power draws END from (6E1 p.205). HD writes
         # USE_END_RESERVE="Yes" only on a power that runs off a Reserve, so
         # it is emitted only when True. It was dropped here while the .hdc

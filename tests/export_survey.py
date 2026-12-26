@@ -19,6 +19,9 @@ from __future__ import annotations
 
 import collections
 import json
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -30,6 +33,11 @@ from kirby_cost.io.hdc_loader import HDCLoader
 from kirby_cost.io.hdc_writer import hero_to_bytes
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+#: Files a process takes at a time, and how many processes one survey uses. The
+#: suite runs two surveys, beside its own workers.
+CHUNK = 20
+WORKERS = 8
 
 no_corpus = pytest.mark.skipif(
     corpus_root() is None,
@@ -150,12 +158,28 @@ def survey(transform=None) -> tuple[dict, int, int]:
 
     ``transform`` is the middle hop: a callable taking the loaded hero and
     returning the hero to write out. ``None`` writes the loaded hero straight
-    back, which is the .hdc round trip.
+    back, which is the .hdc round trip. It must be a module-level function: the
+    corpus is shared out between processes, in slices that together are every
+    file, and merged back in file order.
     """
+    files = _corpus_files()
+    chunks = [files[i:i + CHUNK] for i in range(0, len(files), CHUNK)]
+    gaps: dict = collections.defaultdict(list)
+    clean = 0
+    with ProcessPoolExecutor(
+            WORKERS, mp_context=multiprocessing.get_context("spawn")) as pool:
+        for part, part_clean in pool.map(partial(_survey_files, transform), chunks):
+            clean += part_clean
+            for key, details in part.items():
+                gaps[key].extend(details)
+    return gaps, clean, len(files)
+
+
+def _survey_files(transform, files) -> tuple[dict, int]:
+    """(gaps, files_clean) of ``files``."""
     loader = HDCLoader()
     gaps: dict = collections.defaultdict(list)
     clean = 0
-    files = _corpus_files()
     for path in files:
         try:
             hero = loader.load_file(str(path))
@@ -171,4 +195,4 @@ def survey(transform=None) -> tuple[dict, int, int]:
             continue
         for key, detail in diffs:
             gaps[key].append(f"{path.name}: {detail}")
-    return gaps, clean, len(files)
+    return gaps, clean

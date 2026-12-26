@@ -26,6 +26,13 @@ class CustomSkill(Skill, xmlid="CUSTOMSKILL"):
         # roll_value, leaving the inherited string ``roll`` property intact.
         self._custom_roll: int = 0
 
+    def to_build_dict(self) -> dict:
+        """The roll the player typed; 0 is none."""
+        d = super().to_build_dict()
+        if self._custom_roll:
+            d["roll"] = self._custom_roll
+        return d
+
     def dialog(self, bl: bool, bl2: bool) -> 'GenericDialog':
         """Get dialog (stub - would need CustomSkillDialog)."""
         # Would need: from kirby_cost.ui.dialog.custom_skill_dialog import CustomSkillDialog

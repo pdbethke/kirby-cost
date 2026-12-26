@@ -40,6 +40,12 @@ class UniversalTranslator(Talent, xmlid="UNIVERSAL_TRANSLATOR"):
     )
 
     
+    def to_build_dict(self) -> dict:
+        """What its roll is based on."""
+        d = super().to_build_dict()
+        d["characteristic"] = characteristic_string(self.characteristic)
+        return d
+
     def __init__(self, element=None):
         """Initialize a Universal Translator talent."""
         super().__init__(element, self.XMLID)

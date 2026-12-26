@@ -65,6 +65,23 @@ class CustomPower(Power, xmlid="CUSTOMPOWER"):
         XMLAttr("USECUSTOMENDCOLUMN", "use_custom_column3", "yesno"),
     )
 
+    def to_build_dict(self) -> dict:
+        """What it does. No template says, so the document states every one, as HD writes them."""
+        d = super().to_build_dict()
+        d["does_body"] = self.orig_does_body
+        d["does_damage"] = self.does_damage
+        d["does_knockback"] = self.orig_does_knockback
+        d["killing"] = self.killing
+        d["defense"] = self.defense
+        d["uses_end"] = self.orig_uses_end
+        d["visible"] = self.visible
+        d["range"] = self.range
+        d["duration"] = self.orig_duration
+        d["target"] = self.target
+        d["end_column"] = self.col3_output
+        d["use_end_column"] = self.use_custom_column3
+        return d
+
     @property
     def damage_display(self) -> str:
         """A custom power states no damage.
