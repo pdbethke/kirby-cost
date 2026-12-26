@@ -1109,7 +1109,7 @@ class Characteristic(CharAffectingObject):
             real_cost = round_half_down(real_cost)
 
         # Minimum 1 CP
-        if (real_cost < 1.0 and
+        if (real_cost == 0.0 and
             (active_cost > 0.0 or
              (self._levels > 0 and len(self.assigned_adders) == 0 and
               self.base_cost >= 0.0))):

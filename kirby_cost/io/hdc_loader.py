@@ -25,6 +25,7 @@ from kirby_cost.objects.adder import Adder
 from kirby_cost.objects.frameworks import (
     Multipower, VariablePowerPool, ElementalControl,
 )
+from kirby_cost.model.rules import FILE_RULES
 from kirby_cost.objects.list import List
 from kirby_cost.template.hdt_provider import HDTTemplateProvider
 from kirby_cost.template.provider import TemplateProvider
@@ -1205,16 +1206,11 @@ class HDCLoader:
         rules_elem = root.find("RULES")
         if rules_elem is not None:
             hero.rules_attrs = dict(rules_elem.attrib)
-            lang_sim = rules_elem.get("LANGUAGESIMILARITIESUSED", "")
-            if lang_sim.strip().upper().startswith("Y"):
-                hero.rules._language_similarities_used = True
-            # Rules.java:1237-1242. Absent, or not beginning with "Y", is
-            # False -- which is also the default when there is no RULES
-            # element at all (Rules.java:1992). Governs whether a STR that is
-            # not a multiple of 5 keeps its remainder as a half-die.
-            differentiation = rules_elem.get("USEINCREASEDDAMAGEDIFFERENTIATION", "")
-            hero.rules.use_increased_damage_differentiation_flag = (
-                differentiation.strip().upper().startswith("Y"))
+            # Governs what a language costs, and whether a STR that is not a multiple of 5 keeps its
+            # remainder as a half-die.
+            for attribute, flag in FILE_RULES.values():
+                setattr(hero.rules, flag,
+                        rules_elem.get(attribute, "").strip().upper().startswith("Y"))
 
         # Load each section.
         #

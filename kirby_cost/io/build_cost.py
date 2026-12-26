@@ -16,7 +16,7 @@ _BUILD_LISTS = ("characteristics", "powers", "skills", "perks", "talents", "mart
 
 @dataclass
 class CostResult:
-    total_cost: int                       # canonical rounded total
+    total_cost: int                       # rounded up, as HD prints it (HTMLWriter.java:2166)
     total_cost_exact: float               # UNROUNDED — for live tweaking
     base_points: int
     disad_points: int
@@ -30,6 +30,7 @@ class CostResult:
     per_object: dict[str, dict[str, float]] = field(default_factory=dict)
 
 from kirby_cost.io.build_json import _doc_id  # noqa: E402
+from kirby_cost.util.rounder import round_up  # noqa: E402
 
 
 def extract_costs(hero: LoadedHero) -> CostResult:
@@ -62,7 +63,7 @@ def extract_costs(hero: LoadedHero) -> CostResult:
     disad = int(getattr(hero, "disad_points", 0) or 0)
     xp = int(getattr(hero, "experience", 0) or 0)
     return CostResult(
-        total_cost=int(round(exact)), total_cost_exact=exact,
+        total_cost=round_up(exact), total_cost_exact=exact,
         base_points=base, disad_points=disad, experience=xp,
         spendable_points=float(hero.spendable_points),
         points_unspent=float(hero.points_unspent), points_spent=exact, per_object=per_object,

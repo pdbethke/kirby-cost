@@ -9,6 +9,18 @@ Manages campaign rules and settings.
 from typing import Optional, Dict
 
 
+#: The rules a character's own file states (its RULES element) that the engine acts on: the build doc's
+#: key -> (the file's attribute, the `Rules` field). Each is off unless the file says "Y", and off is
+#: also HD's default with no RULES at all (Rules.java:1237-1358, 1985-1992).
+FILE_RULES: Dict[str, tuple] = {
+    "language_similarities": ("LANGUAGESIMILARITIESUSED", "_language_similarities_used"),
+    "penalize_no_level1": ("PENALIZENOLEVEL1", "_penalize_no_level1"),
+    "literacy_free": ("LITERACYFREE", "_literacy_free"),
+    "increased_damage_differentiation": (
+        "USEINCREASEDDAMAGEDIFFERENTIATION", "use_increased_damage_differentiation_flag"),
+}
+
+
 class Rules:
     """
     Rules engine for kirby-cost.
@@ -68,6 +80,8 @@ class Rules:
         self.standard_effect_allowed: bool = True
         self.default_standard_effect: bool = False
         self._language_similarities_used: bool = False  # Java default is false
+        self._penalize_no_level1: bool = False
+        self._literacy_free: bool = False
         
         # Skill settings
         self.skill_roll_base: int = 9
@@ -110,16 +124,16 @@ class Rules:
 
     @property
     def literacy_free(self) -> bool:
-        """Whether literacy costs nothing for ANY language.
+        """Whether literacy costs nothing for ANY language: only where the file says so.
 
-        FALSE. HD's 6E defaults are `literacyFree = false` alongside
+        HD's 6E defaults are `literacyFree = false` alongside
         `nativeLiteracyFree = true` (Rules.java:1985) — a character reads their
         own language for nothing and pays for every other one. This returned
         True with a docstring asserting "6E: True", so every non-native
         language with a Literacy adder came out a point cheap, and a character
         with one such language was a point light overall.
         """
-        return False
+        return self._literacy_free
 
     @property
     def language_similarities_used(self) -> bool:
@@ -127,8 +141,8 @@ class Rules:
         return self._language_similarities_used
 
     def penalize_no_level1(self) -> bool:
-        """Check if penalty applies when no level-1 similarity language exists (6E: False)."""
-        return False
+        """Whether a language like none he speaks costs a point more: only where the file says so."""
+        return self._penalize_no_level1
 
     def use_languages_as_int_skill(self) -> bool:
         """Check if languages use INT-based skill rolls (6E: False)."""

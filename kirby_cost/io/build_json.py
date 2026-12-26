@@ -5,6 +5,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any
 from kirby_cost.io.hdc_loader import HDCLoader, BuildNode, LoadedHero
+from kirby_cost.model.rules import FILE_RULES
 
 class BuildDocError(ValueError):
     """Malformed build doc."""
@@ -267,14 +268,6 @@ def _obj_node(o: dict, child_tag: str | None = None) -> BuildNode:
 #: silently (tests/test_build_doc_states_its_points.py).
 _REQUIRED = ("name", "template", "base_points", "disad_points", "experience")
 
-#: The file's own rules (RULES) that the engine acts on: doc key -> (attribute, `Rules` flag). Stated
-#: only when on: HD reads an absent one as off (Rules.java:1237-1242, 1992).
-_RULES = {
-    "language_similarities": ("LANGUAGESIMILARITIESUSED", "_language_similarities_used"),
-    "increased_damage_differentiation": (
-        "USEINCREASEDDAMAGEDIFFERENTIATION", "use_increased_damage_differentiation_flag"),
-}
-
 
 def _root_from_doc(doc: dict[str, Any]) -> BuildNode:
     if not isinstance(doc, dict):
@@ -295,7 +288,7 @@ def _root_from_doc(doc: dict[str, Any]) -> BuildNode:
         if not isinstance(items, list):
             raise BuildDocError(f"build-doc '{key}' must be a list")
         children.append(BuildNode(sec_tag, {}, [_obj_node(o) for o in items]))
-    rules = {attr: _yn(doc[key]) for key, (attr, _) in _RULES.items() if key in doc}
+    rules = {attr: _yn(doc[key]) for key, (attr, _) in FILE_RULES.items() if key in doc}
     if rules:
         children.append(BuildNode("RULES", rules))
     return BuildNode("CHARACTER", {"TEMPLATE": str(doc["template"])}, children)
@@ -353,7 +346,7 @@ def to_build_json(hero: LoadedHero) -> dict[str, Any]:
         "disad_points": hero.disad_points,
         "experience": hero.experience,
     }
-    doc.update({key: True for key, (_, flag) in _RULES.items() if getattr(hero.rules, flag)})
+    doc.update({key: True for key, (_, flag) in FILE_RULES.items() if getattr(hero.rules, flag)})
     ids: dict[int, str] = {}
     counter = 0
     for key in _SECTION_TAG:

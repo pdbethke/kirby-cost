@@ -41,6 +41,8 @@ from typing import Any, Iterable
 
 from lxml import etree
 
+from kirby_cost.model.rules import FILE_RULES
+
 
 class HDCWriteError(RuntimeError):
     """An object could not be written. Never swallowed: a dropped object is a
@@ -172,13 +174,13 @@ def hero_to_element(hero: Any) -> etree._Element:
     # block, it is a different ruleset: HD fills the other ~69 back in from its
     # own defaults on load, so a Heroic 6E character reloaded as a Standard
     # one. Where the object holds the block, it is written whole; where it does
-    # not (a character built in Python, which never had one), the flag the
-    # engine does model is still stated, as before.
+    # not (a character built in Python, which never had one), the rules the
+    # engine acts on are still stated.
     rules_attrs = dict(getattr(hero, "rules_attrs", {}) or {})
     rules = getattr(hero, "rules", None)
-    if not rules_attrs and rules is not None and getattr(
-            rules, "_language_similarities_used", False):
-        rules_attrs = {"LANGUAGESIMILARITIESUSED": "Yes"}
+    if not rules_attrs and rules is not None:
+        rules_attrs = {attribute: "Yes" for attribute, field in FILE_RULES.values()
+                       if getattr(rules, field)}
     if rules_attrs:
         element = etree.SubElement(root, "RULES")
         for key, value in rules_attrs.items():

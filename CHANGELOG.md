@@ -9,6 +9,16 @@
 - **A modifier's `private`** is stated either way. The template marks some Advantages private; one whose file says otherwise came back private, and a Naked Advantage lost its price.
 - **`language_similarities`** and **`increased_damage_differentiation`**, the file's own rules the engine acts on, beside the points in the header. Stated only when on.
 
+### Fixed — what a language costs under Language Similarities
+Compared with Hero Designer over the same 899 files: one of its own characters came out 2 points light.
+- **Only a language listed above it makes another cheaper**, however well that one is spoken (`Language.java:252-262`). Ours looked below as well, and only at ones spoken as well or better.
+- **A point is the least a language costs**, unless it is a dialect of one he speaks; ours let it fall to nothing.
+- **`penalize_no_level1`** (a language like none he speaks costs a point more) and **`literacy_free`** are read from the file and stated by the build doc. `model.rules.FILE_RULES` is the one list of the rules a file states that the engine acts on.
+
+### Fixed — half points
+- **Half a point stays half a point** on a characteristic or movement bought as a power: one metre of Leaping is 0.5, not 1. The one-point minimum is for a purchase that would cost nothing (`Characteristic.java:1559`).
+- **`CostResult.total_cost` is the total the sheet prints**, rounded up (`HTMLWriter.java:2166`). It used Python's `round()`, which takes 266.5 to 266 and 101.5 to 102.
+
 ### Added — what a rebuilt character lost without its cost showing it
 - A custom power's whole definition (`does_body`, `does_damage`, `does_knockback`, `killing`, `defense`, `uses_end`, `visible`, `range`, `duration`, `target`, `end_column`, `use_end_column`), which outranks the template on the way back in (`BuildNode.decided`).
 - Barrier's PD/ED split, `use_standard_effect`, a Linked power's `linked_to`, a Megascale's `scale`, a modifier's `comments`, an adder's `alias` and `private`, a custom skill's `roll`, and what Combat Sense, Simulate Death and Universal Translator roll on (`characteristic`).

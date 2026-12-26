@@ -88,3 +88,12 @@ def test_the_points_left_are_the_6e_pool():
     assert r.spendable_points == 325
     assert r.points_unspent == 295
     assert not hasattr(r, "available_points")
+
+
+def test_the_total_is_the_one_the_sheet_prints():
+    """Half a point is a point (HTMLWriter.java:2166 rounds the total up), and one metre of Leaping
+    is half a point: the one-point minimum is for a purchase that would cost nothing
+    (Characteristic.java:1559)."""
+    doc = {**copy.deepcopy(MINIMAL), "powers": [{"id": "9", "xmlid": "LEAPING", "levels": 1}]}
+    r = cost_build(doc)
+    assert (r.per_object["9"]["real_cost"], r.total_cost_exact, r.total_cost) == (0.5, 30.5, 31)

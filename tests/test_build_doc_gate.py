@@ -1,4 +1,5 @@
 from tests.corpus import hero_docs_root, require_authored_hdc
+import math
 import os
 from pathlib import Path
 import pytest
@@ -51,7 +52,7 @@ def test_fractional_preview_not_prerounded():
                        "adders": []}]}
     r = cost_build(doc)
     assert isinstance(r.total_cost_exact, float)
-    assert r.total_cost == int(round(r.total_cost_exact))
+    assert r.total_cost == math.ceil(r.total_cost_exact)
     assert r.total_cost_exact == pytest.approx(
         sum(v["real_cost"] for v in r.per_object.values()))
 

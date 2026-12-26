@@ -194,106 +194,51 @@ class Language(Skill, xmlid="LANGUAGES"):
         
         if self.input is None or not self.input.strip():
             return None
-        
+
         Language.number_languages_purchased = 0
-        generic_object = None
-        generic_object2 = None
-        generic_object3 = None
-        generic_object4 = None
-        
-        # Search through skills
+        #: The best match at each level of likeness, 4 the closest.
+        best: dict[int, Language] = {}
+
+        def consider(known: Language) -> None:
+            name = (known.input or "").strip().upper()
+            if name in exclude_list:
+                return
+            for level in (4, 3, 2, 1):
+                if name in getattr(chart_entry, f"level{level}"):
+                    break
+            else:
+                if self.family(known) not in chart_entry.family:
+                    return
+                level = 1
+            if level not in best or known.base_cost > best[level].base_cost:
+                best[level] = known
+
+        # Only a language listed above this one: one already known makes the next cheaper, never the
+        # other way about (Language.java:252-262). How well it is spoken does not matter.
         for skill in active_hero.skills:
             if isinstance(skill, Language):
                 Language.number_languages_purchased += 1
-                if skill == self:
-                    continue
-                skill_input = skill.input if hasattr(skill, 'input') else (skill.input if hasattr(skill, 'input') else "")
-                if skill_input and skill_input.strip().upper() in exclude_list:
-                    continue
-                if skill.base_cost < self.base_cost:
-                    continue
-                if skill_input == self.input:
-                    continue
-                
-                # Check similarity levels
-                skill_input_upper = skill_input.strip().upper() if skill_input else ""
-                if skill_input_upper in chart_entry.level4:
-                    if generic_object4 is None or skill.base_cost > generic_object4.base_cost:
-                        generic_object4 = skill
-                elif skill_input_upper in chart_entry.level3:
-                    if generic_object3 is None or skill.base_cost > generic_object3.base_cost:
-                        generic_object3 = skill
-                elif skill_input_upper in chart_entry.level2:
-                    if generic_object2 is None or skill.base_cost > generic_object2.base_cost:
-                        generic_object2 = skill
-                elif skill_input_upper in chart_entry.level1:
-                    if generic_object is None or skill.base_cost > generic_object.base_cost:
-                        generic_object = skill
-                else:
-                    # Check family
-                    family = self.family(skill)
-                    if family in chart_entry.family:
-                        if generic_object is None or skill.base_cost > generic_object.base_cost:
-                            generic_object = skill
+                if skill is self or skill.input == self.input:
+                    break
+                consider(skill)
             elif isinstance(skill, FrameworkList):
-                # Check languages in frameworks
-                for obj in skill.objects:
-                    if not isinstance(obj, Language):
-                        continue
-                    Language.number_languages_purchased += 1
-                    if obj == self:
-                        continue
-                    obj_input = obj.input if hasattr(obj, 'input') else (obj.input if hasattr(obj, 'input') else "")
-                    if obj_input and obj_input.strip().upper() in exclude_list:
-                        continue
-                    if obj.base_cost < self.base_cost:
-                        continue
-                    
-                    obj_input_upper = obj_input.strip().upper() if obj_input else ""
-                    if obj_input_upper in chart_entry.level4:
-                        if generic_object4 is None or obj.base_cost > generic_object4.base_cost:
-                            generic_object4 = obj
-                    elif obj_input_upper in chart_entry.level3:
-                        if generic_object3 is None or obj.base_cost > generic_object3.base_cost:
-                            generic_object3 = obj
-                    elif obj_input_upper in chart_entry.level2:
-                        if generic_object2 is None or obj.base_cost > generic_object2.base_cost:
-                            generic_object2 = obj
-                    elif obj_input_upper in chart_entry.level1:
-                        if generic_object is None or obj.base_cost > generic_object.base_cost:
-                            generic_object = obj
-                    else:
-                        family = self.family(obj)
-                        if family in chart_entry.family:
-                            if generic_object is None or obj.base_cost > generic_object.base_cost:
-                                generic_object = obj
-        
-        # Return highest level match
-        if generic_object4 is not None:
-            return generic_object4
-        if generic_object3 is not None:
-            return generic_object3
-        if generic_object2 is not None:
-            return generic_object2
-        if generic_object is not None:
-            return generic_object
-        
-        return None
-    
+                for held in skill.objects:
+                    if isinstance(held, Language):
+                        Language.number_languages_purchased += 1
+                        if held is self:
+                            break
+                        consider(held)
+        return best[max(best)] if best else None
+
     def family(self, language: 'Language') -> str:
-        """Get family for a language."""
+        """The family of the last chart entry whose name holds this language's, else its own name."""
+        spoken = (language.input or "").lower().strip()
         family = ""
-        lang_input = language.input if hasattr(language, 'input') else (language.input if hasattr(language, 'input') else "")
-        if not lang_input:
-            return ""
-        for chart_entry in Language.chart:
-            if chart_entry.display.lower() in lang_input.lower().strip():
-                family = chart_entry.family
-                break
-        if not family:
-            family = lang_input
-        return family
-    
+        for entry in Language.chart:
+            if spoken in entry.display.lower():
+                family = entry.family
+        return family if family.strip() else (language.input or "")
+
     @property
     def real_cost_pre_list(self) -> float:
         """Get real cost before list adjustments."""
@@ -434,11 +379,8 @@ class Language(Skill, xmlid="LANGUAGES"):
               not self.native_tongue_exists_in_group(chart_entry, active_hero)):
             d += 1.0
         
-        bl = False
-        if bl2:
-            bl = False
-        if d < float(bl):
-            d = float(bl)
+        # A point at least, unless it is a dialect of one he speaks (Language.java:618-624).
+        d = max(d, 0.0 if bl2 else 1.0)
         
         # Apply multiplier if allowed
         if (active_hero.rules.multiplier_allowed and 
